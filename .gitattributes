@@ -1,0 +1,22 @@
+# 1. 默认行为：Git自动识别文本文件，在仓库中统一存为LF。
+#    检出时，文本文件使用LF（因为eol=lf强制了工作区行为）。
+* text=auto eol=lf
+
+# 2. 例外：Windows批处理/脚本文件，在检出时必须使用CRLF。
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# 3. 例外：Windows工程/解决方案文件，保持CRLF以避免兼容性问题。
+*.sln text eol=crlf
+*.vcxproj text eol=crlf
+*.csproj text eol=crlf
+
+# 4. 二进制文件：明确告知Git不要尝试转换，防止损坏。
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.zip binary
+*.dll binary
+*.so binary
