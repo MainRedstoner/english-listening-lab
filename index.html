@@ -1,0 +1,1731 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>英语听说训练营 · 听写与跟读</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb;
+    --primary:#4f46e5; --primary-d:#4338ca; --primary-soft:#eef2ff;
+    --accent:#0d9488; --accent-soft:#ccfbf1;
+    --ok:#15803d; --okbg:#dcfce7; --bad:#dc2626; --badbg:#fee2e2;
+    --half:#1d4ed8; --halfbg:#dbeafe;
+    --warn:#b45309; --warnbg:#fef3c7;
+    --radius:16px; --shadow:0 8px 24px rgba(17,24,39,.07);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+    line-height:1.6;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px 80px}
+  header{background:linear-gradient(135deg,#4f46e5,#6d28d9);color:#fff;padding:26px 0 22px;box-shadow:var(--shadow)}
+  header .wrap{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand .logo{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:24px}
+  .brand h1{margin:0;font-size:21px;letter-spacing:.5px}
+  .brand p{margin:0;font-size:13px;opacity:.85}
+  .modes{display:flex;background:rgba(255,255,255,.16);padding:4px;border-radius:12px}
+  .modes button{border:0;background:transparent;color:#fff;padding:9px 20px;border-radius:9px;font-size:14px;font-weight:600;cursor:pointer;transition:.2s}
+  .modes button.active{background:#fff;color:var(--primary-d)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px;margin-top:22px}
+  .card h2{margin:0 0 4px;font-size:19px}
+  .sub{color:var(--muted);font-size:13.5px;margin:0 0 18px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  @media(max-width:820px){.grid2{grid-template-columns:1fr}}
+  label{display:block;font-size:13.5px;font-weight:600;margin:14px 0 6px;color:#374151}
+  input[type=text],textarea,select{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:11px 13px;font-size:14px;font-family:inherit;color:var(--ink);background:#fff;outline:none;transition:.2s}
+  input[type=text]:focus,textarea:focus,select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,70,229,.12)}
+  textarea{min-height:100px;resize:vertical;line-height:1.7}
+  input[type=file]{width:100%;font-size:13px;padding:9px;border:1.5px dashed #c7d2fe;border-radius:10px;background:var(--primary-soft);color:var(--primary-d)}
+  .hint{font-size:12px;color:var(--muted);margin-top:6px}
+  .hint code{background:#f3f4f6;padding:1px 5px;border-radius:5px;color:#b91c1c}
+  .btn{border:0;border-radius:10px;padding:11px 20px;font-size:14px;font-weight:600;cursor:pointer;transition:.18s;font-family:inherit}
+  .btn-primary{background:var(--primary);color:#fff}
+  .btn-primary:hover{background:var(--primary-d)}
+  .btn-accent{background:var(--accent);color:#fff}
+  .btn-accent:hover{background:#0f766e}
+  .btn-ghost{background:#f3f4f6;color:#374151}
+  .btn-ghost:hover{background:#e5e7eb}
+  .btn-blue{background:#eff6ff;color:var(--half)}
+  .btn-blue:hover{background:var(--halfbg)}
+  .btn-danger{background:#fee2e2;color:#b91c1c;padding:6px 12px;font-size:12.5px}
+  .btn-sm{padding:7px 12px;font-size:12.5px}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}
+  .tag{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;margin-right:6px}
+  .tag-d{background:var(--primary-soft);color:var(--primary-d)}
+  .tag-s{background:var(--accent-soft);color:#0f766e}
+  .item-list{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+  .item{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:11px;padding:12px 14px;background:#fafbff}
+  .item .meta{min-width:0}
+  .item .t{font-weight:600;font-size:14.5px}
+  .item .p{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:560px}
+  .item .acts{display:flex;gap:6px;flex-shrink:0}
+  .pill{font-size:11px;color:var(--warn);background:var(--warnbg);padding:2px 8px;border-radius:20px;margin-left:6px}
+  .notice{font-size:12.5px;color:var(--warn);background:var(--warnbg);border-radius:9px;padding:9px 12px;margin-top:12px}
+  .auto-status{font-size:12.5px;color:var(--accent);margin-top:8px;min-height:18px}
+  .auto-status.err{color:var(--bad)}
+  .seg-editor{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px;max-height:280px;overflow:auto}
+  .seg-row{display:flex;align-items:center;gap:8px;font-size:12.5px;padding:5px 0;border-bottom:1px dashed var(--line)}
+  .seg-row:last-of-type{border-bottom:0}
+  .seg-row .idx{width:24px;font-weight:700;color:var(--primary);flex-shrink:0}
+  .seg-row .time{color:var(--muted);width:82px;flex-shrink:0;font-variant-numeric:tabular-nums}
+  .seg-row .txt{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:60px}
+  .tabs{display:flex;gap:8px;border-bottom:2px solid var(--line);margin-bottom:20px}
+  .tabs button{border:0;background:transparent;padding:10px 18px;font-size:14.5px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px}
+  .tabs button.active{color:var(--primary);border-bottom-color:var(--primary)}
+  .picker{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+  .picker>div{flex:1;min-width:230px}
+  .player{display:flex;align-items:center;gap:12px;background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:16px 0;flex-wrap:wrap}
+  .player audio,.player video{max-width:100%;flex:1;min-width:260px}
+  .nav-bar{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;background:var(--primary-soft);border-radius:10px;padding:10px 12px;margin-top:14px;font-weight:600;color:var(--primary-d)}
+  .nav-bar .prog{min-width:84px;text-align:center}
+  .sent-player{display:flex;align-items:center;gap:10px;background:var(--primary-soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:10px;flex-wrap:wrap}
+  .sent-player .sent-range{flex:1;min-width:160px;accent-color:var(--primary);cursor:pointer}
+  .sent-player .sent-time{font-size:12.5px;color:var(--primary-d);font-variant-numeric:tabular-nums;min-width:84px;text-align:center}
+  .sent-player .sent-loop{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:4px;cursor:pointer;user-select:none}
+  .audio-badge{font-size:12.5px;text-align:center;margin-top:8px;padding:6px 10px;border-radius:8px;display:none;line-height:1.5}
+  .audio-badge.show{display:block}
+  .audio-badge.ok{background:#e8f5ee;color:#15803d}
+  .audio-badge.warn{background:var(--warnbg);color:var(--warn)}
+  .sentences{display:flex;flex-direction:column;gap:14px;margin-top:10px}
+  .sentence{border:1px solid var(--line);border-radius:12px;padding:16px 18px;background:#fff;font-size:18px;line-height:2.4}
+  .sentence .num{color:var(--muted);font-size:12px;font-weight:700;margin-right:8px}
+  .blank{border:0;border-bottom:2px solid var(--primary);background:var(--primary-soft);border-radius:6px 6px 0 0;padding:3px 8px;margin:0 2px;font-size:17px;font-family:inherit;text-align:center;min-width:90px;color:var(--primary-d);outline:none}
+  .blank.correct{border-bottom-color:var(--ok);background:var(--okbg);color:var(--ok)}
+  .blank.wrong{border-bottom-color:var(--bad);background:var(--badbg);color:var(--bad)}
+  .score{margin-top:16px;padding:12px 16px;border-radius:10px;font-weight:600;font-size:15px;display:none}
+  .score.show{display:block}
+  .score.good{background:var(--okbg);color:var(--ok)}
+  .score.bad{background:var(--badbg);color:var(--bad)}
+  .script{font-size:20px;line-height:2.5;background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:16px 0}
+  .word{padding:2px 4px;border-radius:5px;transition:.2s;box-decoration-break:clone}
+  .word.stress{font-weight:700}
+  .word.weak{opacity:.72}
+  .word.stress::after{content:'重';font-size:10px;vertical-align:super;color:var(--warn);background:var(--warnbg);padding:0 3px;border-radius:4px;margin-left:2px;font-weight:700}
+  .word.weak::after{content:'弱';font-size:10px;vertical-align:super;color:#64748b;background:#f1f5f9;padding:0 3px;border-radius:4px;margin-left:2px;font-weight:700}
+  .word.correct{background:var(--okbg);color:var(--ok)}
+  .word.partial{background:var(--halfbg);color:var(--half)}
+  .word.wrong{background:var(--badbg);color:var(--bad);text-decoration:underline wavy var(--bad) 1px}
+  .link{font-size:15px;margin:0 2px;padding:0 4px;border-radius:5px;font-weight:800;vertical-align:middle;cursor:help}
+  .link.liaison{background:var(--accent-soft);color:#0f766e}
+  .link.plosive{background:#ffedd5;color:#c2410c}
+  .legend{font-size:12.5px;color:var(--muted);line-height:2;margin-top:10px}
+  .preview{font-size:15px;line-height:2.2;background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-top:10px;min-height:24px}
+  .recbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .dot{width:10px;height:10px;border-radius:50%;background:#9ca3af;display:inline-block;margin-right:6px}
+  .dot.live{background:var(--bad);animation:pulse 1s infinite}
+  @keyframes pulse{50%{opacity:.35}}
+  .result{margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:16px;background:#fff;display:none}
+  .result.show{display:block}
+  .result .pct{font-size:26px;font-weight:800;color:var(--primary)}
+  .result .pct.score-good{color:var(--ok)}
+  .result .pct.score-mid{color:var(--half)}
+  .result .pct.score-bad{color:var(--bad)}
+  .dims{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+  .dim-row{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+  .dim-row b{min-width:54px;color:var(--ink)}
+  .dim-track{flex:1;height:7px;background:#eef2f7;border-radius:6px;overflow:hidden}
+  .dim-fill{height:100%;border-radius:6px;background:var(--primary);transition:width .3s}
+  .dim-val{min-width:56px;text-align:right;font-weight:700}
+  .dim-notes{font-size:12.5px;color:var(--warn);background:var(--warnbg);border-radius:8px;padding:8px 10px;margin-top:4px;line-height:1.55}
+  .dim-notes.ok{color:var(--ok);background:var(--okbg)}
+  .result .heard{font-size:13px;color:var(--muted);margin:6px 0 12px;word-break:break-all}
+  .playback{margin-top:10px;width:100%}
+  .empty{color:var(--muted);text-align:center;padding:34px 10px;font-size:14px}
+  .footnote{text-align:center;color:var(--muted);font-size:12px;margin-top:30px}
+  .hidden{display:none!important}
+  /* 跟读两阶段 */
+  .stage-tabs{display:flex;gap:8px;border-bottom:2px solid var(--line);margin:18px 0 4px}
+  .stage-tabs button{border:0;background:transparent;padding:10px 18px;font-size:14px;font-weight:700;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px}
+  .stage-tabs button.active{color:var(--accent);border-bottom-color:var(--accent)}
+  .sentence-line .num{color:var(--muted);font-size:13px;font-weight:700;margin-right:8px}
+  .bubbles{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+  .bubble{min-width:52px;border:1.5px solid var(--line);background:#fff;border-radius:9px;padding:5px 9px;cursor:pointer;font-weight:700;font-size:13px;color:var(--muted);line-height:1.25}
+  .bubble small{display:block;font-size:11px;font-weight:600;color:var(--muted)}
+  .bubble.good{border-color:var(--ok);background:var(--okbg);color:var(--ok)}
+  .bubble.mid{border-color:var(--half);background:var(--halfbg);color:var(--half)}
+  .bubble.bad{border-color:var(--bad);background:var(--badbg);color:var(--bad)}
+  .bubble.cur{outline:2px solid var(--primary);outline-offset:2px}
+  .stage-note{font-size:12.5px;color:var(--muted);background:#f8fafc;border:1px dashed var(--line);border-radius:9px;padding:8px 12px;margin-top:10px}
+  /* 手动裁剪工作台 */
+  .cropper{border:1.5px solid var(--primary);border-radius:12px;padding:14px 16px;margin-top:10px;background:#fafaff}
+  .cropper h3{margin:0 0 2px;font-size:15px;color:var(--primary-d)}
+  .cropper .media-wrap{background:#0f172a;border-radius:10px;padding:8px;margin:10px 0;display:flex;justify-content:center}
+  .cropper .media-wrap audio,.cropper .media-wrap video{max-width:100%;max-height:300px}
+  .crop-time{font-variant-numeric:tabular-nums;font-size:13px;color:var(--primary-d);font-weight:700}
+  .crop-inputs{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:10px 0}
+  .crop-inputs label{margin:0;font-size:12.5px;font-weight:600;color:#374151;display:flex;align-items:center;gap:5px}
+  .crop-inputs input[type=number]{width:88px;border:1.5px solid var(--line);border-radius:8px;padding:6px 8px;font-family:inherit;font-size:13px;color:var(--ink)}
+  .crop-rows{margin-top:10px;max-height:260px;overflow:auto}
+  .crop-row{display:flex;align-items:center;gap:7px;font-size:12.5px;padding:6px 0;border-bottom:1px dashed var(--line);flex-wrap:wrap}
+  .crop-row .idx{width:22px;font-weight:700;color:var(--primary);flex-shrink:0}
+  .crop-row .time{color:var(--muted);width:104px;flex-shrink:0;font-variant-numeric:tabular-nums}
+  .crop-row .txt{flex:1;min-width:100px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#374151}
+  .crop-row.edit{background:var(--primary-soft);border-radius:7px;padding:6px 8px}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo">🎧</div>
+      <div>
+        <h1>英语听说训练营</h1>
+        <p>高中英语 · 听写 &amp; 跟读评分</p>
+      </div>
+    </div>
+    <div class="modes">
+      <button id="btnTeacher" class="active" onclick="switchMode('teacher')">👩‍🏫 老师备课</button>
+      <button id="btnStudent" onclick="switchMode('student')">🎓 学生学习</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ============ 老师视图 ============ -->
+  <main id="viewTeacher">
+    <div class="card">
+      <h2>备课说明</h2>
+      <p class="sub">听写：上传完整音频 → 生成文本 → 自动挖空 → <b>手动裁剪工作台逐句标记区间</b>，学生逐句听写。跟读：同样可手动裁剪音视频，学生分「模仿阶段（带韵律标注逐句练）」和「朗读阶段（只看原音视频、不看文本）」两步练习。内容保存在本机浏览器。</p>
+      <div class="notice">💡 裁剪完全由老师手动完成：上传文件后打开「裁剪工作台」，播放并在每句起点/终点做标记，试听确认后逐句添加。自动转写首次使用需联网下载语音模型（浏览器会缓存）。跟读评分与录音回听建议用 Chrome / Edge 并允许麦克风。</div>
+      <div class="notice hidden" id="storageNote">⚠️ 当前浏览器限制了本地存储：练习文本仍会保留，但上传的媒体文件在刷新后需重新选择。建议用 Chrome 打开本文件。</div>
+    </div>
+
+    <div class="grid2">
+      <div class="card">
+        <h2>① 听写练习</h2>
+        <p class="sub">学生逐句听音频、逐句听写，可随时回听完整音频。</p>
+        <label>练习标题</label>
+        <input type="text" id="dTitle" placeholder="例如：Unit 3 对话听写">
+        <label>完整音频（可选）</label>
+        <input type="file" id="dFile" accept="audio/*" onchange="onFileChange('d')">
+        <div class="row" style="margin-top:10px">
+          <button class="btn btn-blue btn-sm" id="dAutoBtn" onclick="autoTranscribe('d')">🎙️ 从音频生成文本</button>
+          <button class="btn btn-ghost btn-sm" onclick="autoBlank()">✂️ 自动挖空</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn btn-primary btn-sm" onclick="openCropper('d')">✂️ 打开裁剪工作台（逐句标记）</button>
+        </div>
+        <div class="auto-status" id="dAutoStatus"></div>
+        <div id="dCropSummary" class="stage-note hidden"></div>
+        <div id="dCropper" class="cropper hidden"></div>
+        <label>句子文本（每行一句，与拆分后的句子一一对应）</label>
+        <textarea id="dText" placeholder="I would like to order a coffee."></textarea>
+        <div class="hint">用 <code>{{单词}}</code> 标出要听写的词；「自动挖空」会避开人名和重复词，主要挖影响理解的实词，少量挖易弱读/连读的词组。</div>
+        <div class="row">
+          <button class="btn btn-primary" id="dSaveBtn" onclick="saveDictation()">保存听写练习</button>
+          <button class="btn btn-ghost hidden" id="dCancelBtn" onclick="cancelEdit('d')">取消编辑</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>② 跟读练习</h2>
+        <p class="sub">学生先在模仿阶段看韵律标注逐句跟读，再在朗读阶段直接对照原音视频朗读（不显示文本）。评分参照广东高考听说 Part A：准确度 40 + 流畅度 35 + 完整度 25，不仅看读对的词，还分析停顿、轻重、语速与语调，逐词重读、缺少弱读连读会扣分。</p>
+        <label>练习标题</label>
+        <input type="text" id="sTitle" placeholder="例如：自我介绍跟读">
+        <label>视频或音频文件（可选）</label>
+        <input type="file" id="sFile" accept="audio/*,video/*" onchange="onFileChange('s')">
+        <div class="row" style="margin-top:10px">
+          <button class="btn btn-blue btn-sm" id="sAutoBtn" onclick="autoTranscribe('s')">🎙️ 从音视频生成文本</button>
+          <button class="btn btn-ghost btn-sm" onclick="breakShadowLines()">✂️ 文本按句换行</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn btn-primary btn-sm" onclick="openCropper('s')">✂️ 打开裁剪工作台（逐句标记）</button>
+        </div>
+        <div class="auto-status" id="sAutoStatus"></div>
+        <div id="sCropSummary" class="stage-note hidden"></div>
+        <div id="sCropper" class="cropper hidden"></div>
+        <label>跟读文本（一句一行，用于模仿阶段逐句练习）</label>
+        <textarea id="sText" oninput="updateProsodyPreview()" placeholder="Hello, my name is Lily.&#10;I love reading and playing basketball."></textarea>
+        <div class="hint">系统会标出<b>重读 / 弱读</b>，以及词间的<b>连读 ⌣</b>与<b>不完全爆破 ┐</b>。「文本按句换行」可自动把整段文字拆成一行一句。</div>
+        <div class="preview" id="sPreview"><span style="color:var(--muted);font-size:13px">韵律标注预览会显示在这里</span></div>
+        <div class="row">
+          <button class="btn btn-accent" id="sSaveBtn" onclick="saveShadowing()">保存跟读练习</button>
+          <button class="btn btn-ghost hidden" id="sCancelBtn" onclick="cancelEdit('s')">取消编辑</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>已保存的练习 <span id="itemCount" style="font-size:13px;color:var(--muted);font-weight:400"></span></h2>
+      <div class="row" style="margin:8px 0 12px">
+        <button class="btn btn-blue btn-sm" onclick="exportPackage()">📦 导出练习包</button>
+        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('importFile').click()">📥 导入练习包</button>
+        <input type="file" id="importFile" accept=".json,application/json" class="hidden" onchange="importPackage(this)">
+        <span class="hint" style="margin-left:4px">导出后把文件复制到另一台电脑，在那里导入即可连同音视频一起迁移。</span>
+      </div>
+      <div id="teacherList" class="item-list"></div>
+    </div>
+  </main>
+
+  <!-- ============ 学生视图 ============ -->
+  <main id="viewStudent" class="hidden">
+    <div class="card">
+      <div class="tabs">
+        <button id="tabD" class="active" onclick="switchTab('d')">✍️ 听写练习</button>
+        <button id="tabS" onclick="switchTab('s')">🗣️ 跟读练习</button>
+      </div>
+
+      <!-- 听写：逐句 -->
+      <section id="panelD">
+        <div class="picker">
+          <div>
+            <label>选择练习</label>
+            <select id="dSelect" onchange="loadDictation()"></select>
+          </div>
+          <button class="btn btn-ghost" onclick="playDictation()">▶ 播放完整音频</button>
+        </div>
+        <div id="dPlayer" class="player hidden"></div>
+        <div class="nav-bar" id="dNav">
+          <button class="btn btn-ghost btn-sm" onclick="gotoSentence(-1)">◀ 上一句</button>
+          <span class="prog" id="dProgress">第 1 / 1 句</span>
+          <button class="btn btn-ghost btn-sm" onclick="gotoSentence(1)">下一句 ▶</button>
+          <button class="btn btn-primary btn-sm" onclick="playCurrentSentence()">▶ 播放本句</button>
+        </div>
+        <div id="dSentPlayer" class="sent-player hidden">
+          <button class="btn btn-ghost btn-sm" id="dSentPlayBtn" onclick="toggleSentPlay()">▶</button>
+          <input type="range" class="sent-range" id="dSentRange" min="0" max="1000" value="0" oninput="onSentSeek(this.value)" aria-label="本句进度">
+          <span class="sent-time" id="dSentTime">0:00 / 0:00</span>
+          <label class="sent-loop"><input type="checkbox" id="dSentLoop"> 循环本句</label>
+          <audio id="dSentAudio" preload="auto"></audio>
+        </div>
+        <div id="dAudioBadge" class="audio-badge"></div>
+        <div id="dArea"></div>
+        <div class="row">
+          <button class="btn btn-primary" onclick="checkDictation()">检查本句</button>
+          <button class="btn btn-ghost" onclick="revealDictation()">显示本句答案</button>
+          <button class="btn btn-ghost" onclick="loadDictation()">重做</button>
+        </div>
+        <div id="dScore" class="score"></div>
+      </section>
+
+      <!-- 跟读：两阶段 -->
+      <section id="panelS" class="hidden">
+        <div class="picker">
+          <div>
+            <label>选择练习</label>
+            <select id="sSelect" onchange="loadShadowing()"></select>
+          </div>
+          <button class="btn btn-ghost" onclick="playScript()">🔊 听范读</button>
+        </div>
+        <div class="stage-tabs">
+          <button id="stageTabImitate" class="active" onclick="switchShadowStage('imitate')">① 模仿阶段 · 逐句练韵律</button>
+          <button id="stageTabRead" onclick="switchShadowStage('read')">② 朗读阶段 · 跟视频节奏</button>
+        </div>
+        <div id="sPlayer" class="player hidden"></div>
+
+        <!-- 阶段一：模仿 -->
+        <div id="stageImitate">
+          <div id="sAudioBadge" class="audio-badge"></div>
+          <div class="nav-bar">
+            <button class="btn btn-ghost btn-sm" onclick="gotoShadowSentence(-1)">◀ 上一句</button>
+            <span class="prog" id="sImitateProg">第 1 / 1 句</span>
+            <button class="btn btn-ghost btn-sm" onclick="gotoShadowSentence(1)">下一句 ▶</button>
+            <button class="btn btn-primary btn-sm" onclick="playShadowSentence()">▶ 播放本句</button>
+          </div>
+          <div id="imitateScript" class="script"></div>
+          <div class="legend">
+            <b>评分（广东高考 Part A）：</b>准确度 40（音素 / 词尾 / 单词与句子重音）＋ 流畅度 35（语速 / 意群停顿 / 连读弱读 / 语调）＋ 完整度 25（漏词 / 增词 / 重复）。<b>会分析真实语音，逐词重读、功能词读太重都会扣分。</b><br>
+            <b>总分着色：</b><span style="color:var(--ok)">■ 绿</span> ≥85　<span style="color:var(--half)">■ 蓝</span> 70–84　<span style="color:var(--bad)">■ 红</span> ≤69<br>
+            <b>韵律标记：</b>词后「重 / 弱」= 重读或弱读　<span class="link liaison">⌣</span> 连读　<span class="link plosive">┐</span> 不完全爆破
+          </div>
+          <div class="recbar" style="margin-top:14px">
+            <button id="imiRecStart" class="btn btn-accent" onclick="startShadow('imitate')">● 跟读这一句</button>
+            <button id="imiRecStop" class="btn btn-danger" onclick="stopShadow()" disabled>■ 停止</button>
+            <span id="imiRecStatus" style="font-size:13px;color:var(--muted)"><span class="dot"></span>未开始</span>
+          </div>
+          <div id="imitateResult" class="result">
+            <div class="pct" id="imiPct"></div>
+            <div class="dims" id="imiDims"></div>
+            <div class="heard" id="imiHeard"></div>
+            <button id="imiLocalBtn" class="btn btn-blue btn-sm hidden" onclick="localFallback('imitate')" style="margin-top:10px">🖥️ 用本地模型识别并评分</button>
+            <div style="font-weight:600;margin-top:12px">回听我的录音：</div>
+            <audio id="imiPlayback" class="playback" controls></audio>
+          </div>
+          <div id="imiSummary"></div>
+        </div>
+
+        <!-- 阶段二：朗读（不看文本，只对照原音视频） -->
+        <div id="stageRead" class="hidden">
+          <div class="stage-note">朗读阶段：不显示文本和韵律提示，直接对照原音视频朗读。先点「播放原声」听一遍，再点「开始全文跟读录音」；系统会打分并给出评价，可回听录音。</div>
+          <div class="recbar" style="margin-top:14px">
+            <button class="btn btn-ghost" onclick="playScript()">▶ 播放原声</button>
+            <button id="readRecStart" class="btn btn-accent" onclick="startShadow('read')">● 开始全文跟读录音</button>
+            <button id="readRecStop" class="btn btn-danger" onclick="stopShadow()" disabled>■ 停止</button>
+            <span id="readRecStatus" style="font-size:13px;color:var(--muted)"><span class="dot"></span>未开始</span>
+          </div>
+          <div id="readResult" class="result">
+            <div class="pct" id="readPct"></div>
+            <div class="dims" id="readDims"></div>
+            <div id="readEval" class="stage-note"></div>
+            <div class="heard" id="readHeard"></div>
+            <button id="readLocalBtn" class="btn btn-blue btn-sm hidden" onclick="localFallback('read')" style="margin-top:10px">🖥️ 用本地模型识别并评分</button>
+            <div style="font-weight:600;margin-top:12px">回听我的录音：</div>
+            <audio id="readPlayback" class="playback" controls></audio>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="footnote">英语听说训练营 · 内容保存在本机，建议 Chrome / Edge 使用</div>
+</div>
+
+<script>
+/* ================= 数据层 ================= */
+const DB_NAME='listeningLab', STORE='items';
+let db=null, useMemory=false;
+const urlCache=new Map();
+const memoryStore=[];
+try{
+  const raw=localStorage.getItem('listeningLab_mem');
+  if(raw) memoryStore.push(...JSON.parse(raw));
+}catch(e){}
+function openDB(){
+  return new Promise((resolve,reject)=>{
+    if(useMemory) return reject(new Error('memory mode'));
+    if(db) return resolve(db);
+    try{
+      const req=indexedDB.open(DB_NAME,1);
+      req.onupgradeneeded=()=>{ req.result.createObjectStore(STORE,{keyPath:'id'}); };
+      req.onsuccess=()=>{ db=req.result; resolve(db); };
+      req.onerror=()=>reject(req.error||new Error('db error'));
+    }catch(e){ reject(e); }
+  });
+}
+function saveMemory(){ try{ localStorage.setItem('listeningLab_mem',JSON.stringify(memoryStore.map(x=>({...x,mediaBlob:null})))); }catch(e){} }
+function memPut(item){ const i=memoryStore.findIndex(x=>x.id===item.id); if(i>=0)memoryStore[i]=item; else memoryStore.push(item); saveMemory(); }
+function memDel(id){ const i=memoryStore.findIndex(x=>x.id===id); if(i>=0)memoryStore.splice(i,1); saveMemory(); }
+/* 会话级音频缓存：IndexedDB/localStorage 不可用时，保证本次会话仍能播放原音频 */
+const liveMedia=new Map();
+function blobToDataURL(blob){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(blob); }); }
+async function putItem(item){
+  if(item.mediaBlob){
+    liveMedia.set(item.id,item.mediaBlob);
+    try{ item.mediaDataURL=await blobToDataURL(item.mediaBlob); }catch(e){}
+  }else if(!item.mediaDataURL&&liveMedia.has(item.id)){
+    try{ item.mediaDataURL=await blobToDataURL(liveMedia.get(item.id)); }catch(e){}
+  }
+  if(useMemory){ memPut(item); return; }
+  try{ const d=await openDB(); await new Promise((res,rej)=>{ const tx=d.transaction(STORE,'readwrite'); tx.objectStore(STORE).put(item); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error); }); }
+  catch(e){ useMemory=true; memPut(item); }
+}
+async function deleteItem(id){
+  if(useMemory){ memDel(id); return; }
+  try{ const d=await openDB(); await new Promise((res,rej)=>{ const tx=d.transaction(STORE,'readwrite'); tx.objectStore(STORE).delete(id); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error); }); }
+  catch(e){ useMemory=true; memDel(id); }
+}
+async function allItems(){
+  if(useMemory) return [...memoryStore];
+  try{ const d=await openDB(); return await new Promise((res,rej)=>{ const tx=d.transaction(STORE,'readonly'); const req=tx.objectStore(STORE).getAll(); req.onsuccess=()=>res(req.result||[]); req.onerror=()=>rej(req.error); }); }
+  catch(e){ useMemory=true; return [...memoryStore]; }
+}
+function mediaURL(item){
+  if(!item||item.sample) return null;
+  if(item.mediaBlob){
+    if(!urlCache.has(item.id)) urlCache.set(item.id,URL.createObjectURL(item.mediaBlob));
+    return urlCache.get(item.id);
+  }
+  if(liveMedia.has(item.id)){
+    if(!urlCache.has(item.id)) urlCache.set(item.id,URL.createObjectURL(liveMedia.get(item.id)));
+    return urlCache.get(item.id);
+  }
+  if(item.mediaDataURL) return item.mediaDataURL;
+  return null;
+}
+function audioLabel(item){
+  if(!item||item.sample) return '示例朗读';
+  if(mediaURL(item)) return '原音频';
+  return '机器朗读';
+}
+const SAMPLES=[
+  {id:'sample-d',type:'dictation',sample:true,createdAt:1,title:'示例：点咖啡',mediaBlob:null,segments:[],
+   content:'I would like to order a coffee.\nCould you please give me the menu?'},
+  {id:'sample-s',type:'shadowing',sample:true,createdAt:2,title:'示例：自我介绍',mediaBlob:null,segments:[],sentences:[],
+   content:'Hello, my name is Lily.\nI am a high school student.\nI love reading and playing basketball.\nNice to meet you all.'}
+];
+function allContent(){ return [...SAMPLES,...window._saved.filter(x=>!x.sample)]; }
+window._saved=[];
+let editingId=null, editingType=null;
+
+async function refresh(){
+  window._saved=await allItems();
+  const note=document.getElementById('storageNote');
+  if(note) note.classList.toggle('hidden',!useMemory);
+  renderTeacherList(); fillSelects();
+}
+function switchMode(m){
+  const teacher=m==='teacher';
+  document.getElementById('viewTeacher').classList.toggle('hidden',!teacher);
+  document.getElementById('viewStudent').classList.toggle('hidden',teacher);
+  document.getElementById('btnTeacher').classList.toggle('active',teacher);
+  document.getElementById('btnStudent').classList.toggle('active',!teacher);
+  if(!teacher){ fillSelects(); loadDictation(); loadShadowing(); }
+}
+function switchTab(t){
+  const d=t==='d';
+  document.getElementById('panelD').classList.toggle('hidden',!d);
+  document.getElementById('panelS').classList.toggle('hidden',d);
+  document.getElementById('tabD').classList.toggle('active',d);
+  document.getElementById('tabS').classList.toggle('active',!d);
+}
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function draftLines(){ return document.getElementById('dText').value.split('\n').map(s=>s.trim()).filter(Boolean); }
+
+/* ================= 老师：保存 / 编辑 / 删除 ================= */
+async function saveDictation(){
+  const title=document.getElementById('dTitle').value.trim();
+  const content=document.getElementById('dText').value.trim();
+  const file=document.getElementById('dFile').files[0];
+  if(!title||!content){ alert('请填写标题和句子文本'); return; }
+  const segments=window._draftSegments||[];
+  let savedId;
+  if(editingId&&editingType==='dictation'){
+    const old=window._saved.find(x=>x.id===editingId);
+    savedId=editingId;
+    if(old){ await putItem({...old,title,content,segments,mediaBlob:file||old.mediaBlob}); if(file) urlCache.delete(old.id); }
+    cancelEdit('d',true);
+  }else{
+    savedId='d'+Date.now();
+    await putItem({id:savedId,type:'dictation',title,content,segments,mediaBlob:file||null,createdAt:Date.now()});
+    document.getElementById('dTitle').value=''; document.getElementById('dText').value=''; document.getElementById('dFile').value='';
+  }
+  window._draftSegments=[]; document.getElementById('dCropper').classList.add('hidden'); renderCropSummary('d');
+  await refresh();
+  document.getElementById('dSelect').value=savedId;
+  const msg=file?('听写练习已保存，原音频已随练习保存'+(segments.length?'，含 '+segments.length+' 句裁剪区间':'（未裁剪，学生端将按句数均分播放）')):'听写练习已保存（未上传音频，学生端将用机器朗读）';
+  alert(msg);
+}
+async function saveShadowing(){
+  const title=document.getElementById('sTitle').value.trim();
+  const content=document.getElementById('sText').value.trim();
+  const file=document.getElementById('sFile').files[0];
+  if(!title||!content){ alert('请填写标题和跟读文本'); return; }
+  const sentences=splitIntoSentences(content);
+  const segments=window._sDraftSegments||[];
+  let savedId;
+  if(editingId&&editingType==='shadowing'){
+    const old=window._saved.find(x=>x.id===editingId);
+    savedId=editingId;
+    if(old){ await putItem({...old,title,content,sentences,segments,mediaBlob:file||old.mediaBlob}); if(file) urlCache.delete(old.id); }
+    cancelEdit('s',true);
+  }else{
+    savedId='s'+Date.now();
+    await putItem({id:savedId,type:'shadowing',title,content,sentences,segments,mediaBlob:file||null,createdAt:Date.now()});
+    document.getElementById('sTitle').value=''; document.getElementById('sText').value=''; document.getElementById('sFile').value='';
+    document.getElementById('sPreview').innerHTML='<span style="color:var(--muted);font-size:13px">韵律标注预览会显示在这里</span>';
+  }
+  window._sDraftSegments=[]; document.getElementById('sCropper').classList.add('hidden'); renderCropSummary('s');
+  await refresh();
+  document.getElementById('sSelect').value=savedId;
+  alert('跟读练习已保存（'+sentences.length+' 句'+(segments.length?'，含 '+segments.length+' 句裁剪区间':'，未裁剪则按句数均分播放')+'）');
+}
+function editItem(id){
+  const it=allContent().find(x=>x.id===id);
+  if(!it||it.sample) return;
+  cancelEdit(it.type==='dictation'?'s':'d',true);
+  editingId=id; editingType=it.type;
+  if(it.type==='dictation'){
+    document.getElementById('dTitle').value=it.title;
+    document.getElementById('dText').value=it.content;
+    document.getElementById('dFile').value='';
+    window._draftSegments=JSON.parse(JSON.stringify(it.segments||[]));
+    renderCropSummary('d');
+    document.getElementById('dSaveBtn').textContent='保存修改';
+    document.getElementById('dCancelBtn').classList.remove('hidden');
+    document.getElementById('dTitle').scrollIntoView({behavior:'smooth',block:'center'});
+  }else{
+    document.getElementById('sTitle').value=it.title;
+    document.getElementById('sText').value=it.content;
+    document.getElementById('sFile').value='';
+    window._sDraftSegments=JSON.parse(JSON.stringify(it.segments||[]));
+    renderCropSummary('s');
+    document.getElementById('sSaveBtn').textContent='保存修改';
+    document.getElementById('sCancelBtn').classList.remove('hidden');
+    updateProsodyPreview();
+    document.getElementById('sTitle').scrollIntoView({behavior:'smooth',block:'center'});
+  }
+}
+function cancelEdit(type,silent){
+  if(!silent&&editingId&&!confirm('放弃当前修改？')) return;
+  editingId=null; editingType=null;
+  if(!type||type==='d'){
+    document.getElementById('dTitle').value=''; document.getElementById('dText').value=''; document.getElementById('dFile').value='';
+    document.getElementById('dSaveBtn').textContent='保存听写练习'; document.getElementById('dCancelBtn').classList.add('hidden');
+    window._draftSegments=[]; document.getElementById('dCropper').classList.add('hidden'); renderCropSummary('d');
+  }
+  if(!type||type==='s'){
+    document.getElementById('sTitle').value=''; document.getElementById('sText').value=''; document.getElementById('sFile').value='';
+    document.getElementById('sSaveBtn').textContent='保存跟读练习'; document.getElementById('sCancelBtn').classList.add('hidden');
+    window._sDraftSegments=[]; document.getElementById('sCropper').classList.add('hidden'); renderCropSummary('s');
+  }
+}
+async function removeItem(id){ if(confirm('确定删除这项练习吗？')){ await deleteItem(id); urlCache.delete(id); await refresh(); } }
+
+/* ================= 练习包导出 / 导入 ================= */
+async function exportPackage(){
+  const items=window._saved.filter(x=>!x.sample);
+  if(!items.length){ alert('还没有可导出的练习，请先创建并保存至少一项。'); return; }
+  const out=[];
+  for(const it of items){
+    let dataURL=it.mediaDataURL||null;
+    if(!dataURL&&it.mediaBlob){ try{ dataURL=await blobToDataURL(it.mediaBlob); }catch(e){} }
+    if(!dataURL&&!it.mediaBlob&&liveMedia.has(it.id)){ try{ dataURL=await blobToDataURL(liveMedia.get(it.id)); }catch(e){} }
+    out.push({
+      id:it.id, type:it.type, title:it.title, content:it.content,
+      segments:it.segments||[], sentences:it.sentences||[], createdAt:it.createdAt||Date.now(),
+      mediaName:it.mediaName||'', mediaType:it.mediaType||'', mediaDataURL:dataURL
+    });
+  }
+  const pkg={app:'english-listening-lab',version:1,exportedAt:new Date().toISOString(),items:out};
+  const url=URL.createObjectURL(new Blob([JSON.stringify(pkg)],{type:'application/json'}));
+  const a=document.createElement('a');
+  a.href=url; a.download='英语听说练习包_'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),3000);
+  const withMedia=out.filter(x=>x.mediaDataURL).length;
+  alert('已导出 '+out.length+' 项练习'+(withMedia?'（其中 '+withMedia+' 项含音视频）':'（未包含音视频）')+'。把文件复制到另一台电脑，点「导入练习包」选择它即可。');
+}
+async function importPackage(input){
+  const file=input.files&&input.files[0]; input.value='';
+  if(!file) return;
+  try{
+    const text=await file.text();
+    const pkg=JSON.parse(text);
+    if(!pkg||pkg.app!=='english-listening-lab'||!Array.isArray(pkg.items)) throw new Error('这不是本工具导出的练习包');
+    const existing=new Set(window._saved.map(x=>x.id));
+    let added=0, updated=0, withMedia=0;
+    for(const raw of pkg.items){
+      if(!raw||!raw.id||!raw.type) continue;
+      const item={
+        id:String(raw.id), type:raw.type==='dictation'?'dictation':'shadowing',
+        title:String(raw.title||'未命名练习'), content:String(raw.content||''),
+        segments:Array.isArray(raw.segments)?raw.segments:[], sentences:Array.isArray(raw.sentences)?raw.sentences:[],
+        createdAt:raw.createdAt||Date.now(), mediaName:raw.mediaName||'', mediaType:raw.mediaType||'',
+        mediaDataURL:raw.mediaDataURL||null, mediaBlob:null, sample:false
+      };
+      if(item.mediaDataURL) withMedia++;
+      await putItem(item);
+      if(existing.has(item.id)) updated++; else added++;
+    }
+    await refresh();
+    alert('导入完成：新增 '+added+' 项，更新 '+updated+' 项'+(withMedia?'（含 '+withMedia+' 项音视频）':'')+'。');
+  }catch(e){ alert('导入失败：'+e.message); }
+}
+function renderTeacherList(){
+  const list=document.getElementById('teacherList');
+  const items=[...SAMPLES,...window._saved].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  document.getElementById('itemCount').textContent='（共 '+items.length+' 项）';
+  if(!items.length){ list.innerHTML='<div class="empty">还没有练习，先在上方创建吧。</div>'; return; }
+  list.innerHTML=items.map(it=>{
+    const isD=it.type==='dictation';
+    const extra=it.segments&&it.segments.length?`<span class="pill" style="color:#0f766e;background:#ccfbf1">${it.segments.length} 句音视频</span>`:'';
+    return `<div class="item">
+      <div class="meta">
+        <div class="t"><span class="tag ${isD?'tag-d':'tag-s'}">${isD?'听写':'跟读'}</span>${escapeHtml(it.title)}${it.sample?'<span class="pill">示例</span>':''}${extra}</div>
+        <div class="p">${escapeHtml(it.content.replace(/\{\{|\}\}/g,'').replace(/\n/g,' / '))}</div>
+      </div>
+      <div class="acts">
+        ${it.sample?'':`<button class="btn btn-blue btn-sm" onclick="editItem('${it.id}')">编辑</button><button class="btn btn-danger" onclick="removeItem('${it.id}')">删除</button>`}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ================= 自动转写 ================= */
+let transcriber=null, transcriberPromise=null;
+const TRANSFORMERS_CDNS=['https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2','https://unpkg.com/@xenova/transformers@2.17.2'];
+function setAuto(which,msg,err){
+  const el=document.getElementById(which+'AutoStatus');
+  el.textContent=msg; el.classList.toggle('err',!!err);
+}
+async function getTranscriber(which,report){
+  if(transcriber) return transcriber;
+  if(transcriberPromise) return transcriberPromise;
+  const say=(msg,err)=>{ if(typeof report==='function') report(msg,err); else if(which) setAuto(which,msg,err); };
+  transcriberPromise=(async()=>{
+    say('正在加载本地识别组件…');
+    let mod=null,lastErr=null;
+    for(const url of TRANSFORMERS_CDNS){ try{ mod=await import(/* @vite-ignore */ url); break; }catch(e){ lastErr=e; } }
+    if(!mod) throw lastErr||new Error('无法加载本地识别组件');
+    mod.env.allowLocalModels=false; mod.env.useBrowserCache=true;
+    const options={progress_callback:p=>{
+      if(p.status==='progress'&&typeof p.progress==='number') say('模型下载 '+Math.round(p.progress)+'%');
+      else if(p.status==='done') say('模型就绪，正在识别…');
+    }};
+    say('正在下载语音模型（首次约需几十秒）…');
+    let pipe=null;
+    try{ mod.env.remoteHost='https://hf-mirror.com'; pipe=await mod.pipeline('automatic-speech-recognition','Xenova/whisper-tiny.en',options); }
+    catch(e){ mod.env.remoteHost='https://huggingface.co'; pipe=await mod.pipeline('automatic-speech-recognition','Xenova/whisper-tiny.en',options); }
+    transcriber=pipe; return pipe;
+  })();
+  return transcriberPromise;
+}
+function decodeAudioFile(file){
+  return file.arrayBuffer().then(ab=>{
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC) throw new Error('浏览器不支持音频解码');
+    const ctx=new AC();
+    return ctx.decodeAudioData(ab.slice(0)).then(b=>{ctx.close();return b;},e=>{ctx.close();throw e;});
+  });
+}
+function audioToMono16k(audioBuf){
+  let data;
+  if(audioBuf.numberOfChannels>1){
+    data=new Float32Array(audioBuf.length);
+    for(let c=0;c<audioBuf.numberOfChannels;c++){ const d=audioBuf.getChannelData(c); for(let i=0;i<d.length;i++) data[i]+=d[i]/audioBuf.numberOfChannels; }
+  }else data=audioBuf.getChannelData(0);
+  const target=16000, ratio=audioBuf.sampleRate/target;
+  const mono=new Float32Array(Math.max(1,Math.floor(data.length/ratio)));
+  for(let i=0;i<mono.length;i++){
+    const a=Math.floor(i*ratio), b=Math.min(data.length,Math.floor((i+1)*ratio));
+    let s=0,c=0; for(let j=a;j<b;j++){ s+=data[j]; c++; }
+    mono[i]=c?s/c:0;
+  }
+  return mono;
+}
+async function transcribeAudioBuffer(audioBuf,report){
+  const mono=audioToMono16k(audioBuf);
+  const pipe=await getTranscriber(null,report);
+  if(typeof report==='function') report('正在识别，请稍候…');
+  const out=await pipe(mono,{chunk_length_s:30,stride_length_s:5});
+  const text=(typeof out==='string'?out:(out.text||'')).trim();
+  if(!text) throw new Error('没有识别到语音，请靠近麦克风、清晰朗读后再试');
+  return text;
+}
+async function transcribeAudio(file,which,onText){
+  const audioBuf=await decodeAudioFile(file);
+  const text=await transcribeAudioBuffer(audioBuf,(msg,err)=>setAuto(which,msg,err));
+  onText(text);
+  setAuto(which,'✅ 文本已生成，请检查并修改后保存。');
+}
+async function autoTranscribe(which){
+  const file=document.getElementById(which+'File').files[0];
+  if(!file){ setAuto(which,'请先选择音频或视频文件',true); return; }
+  const btn=document.getElementById(which+'AutoBtn'); btn.disabled=true;
+  try{ await transcribeAudio(file,which,text=>{ document.getElementById(which+'Text').value=text; if(which==='s') updateProsodyPreview(); }); }
+  catch(e){
+    const isVideo=file.type.startsWith('video/');
+    setAuto(which,'生成失败：'+(isVideo?'视频文件无法直接解码，请导出同内容的音频（mp3/wav）后重试；或手动粘贴文本。':e.message+'（自动转写需要联网加载模型，也可直接手动输入文本）'),true);
+  }
+  finally{ btn.disabled=false; }
+}
+
+/* ================= 逐句文本工具 ================= */
+window._sDraftSegments=[];
+function splitIntoSentences(text){
+  const src=String(text||'').trim();
+  if(!src) return [];
+  const lines=src.split('\n').map(s=>s.trim()).filter(Boolean);
+  if(lines.length>1) return lines;
+  const parts=src.match(/[^.!?]+[.!?]+["')\]]?|[^.!?]+$/g)||[];
+  return parts.map(s=>s.trim()).filter(Boolean);
+}
+function breakShadowLines(){
+  const ta=document.getElementById('sText');
+  const sents=splitIntoSentences(ta.value);
+  if(!sents.length){ setAuto('s','请先输入跟读文本',true); return; }
+  ta.value=sents.join('\n'); updateProsodyPreview();
+  setAuto('s','✅ 已按句换成 '+sents.length+' 行，可手动调整每句内容。');
+}
+function equalSegments(duration,count){
+  if(!isFinite(duration)||duration<=0||count<1) return [];
+  const step=duration/count;
+  return Array.from({length:count},(_,i)=>({start:+(i*step).toFixed(2),end:+((i+1)*step).toFixed(2)}));
+}
+function playRange(el,s,e){
+  if(el._rangeHandler){ el.removeEventListener('timeupdate',el._rangeHandler); el._rangeHandler=null; }
+  const h=()=>{ if(el.currentTime>=e-0.03||el.ended){ el.pause(); el.removeEventListener('timeupdate',h); el._rangeHandler=null; } };
+  el._rangeHandler=h; el.addEventListener('timeupdate',h);
+  try{ el.currentTime=s; el.play(); }catch(err){}
+}
+
+/* ================= 手动裁剪工作台（老师端） ================= */
+const CROP={
+  d:{file:null,url:null,ownUrl:false,media:null,segs:[],start:null,end:null,editIdx:-1,duration:0},
+  s:{file:null,url:null,ownUrl:false,media:null,segs:[],start:null,end:null,editIdx:-1,duration:0}
+};
+function cropTexts(w){ return w==='d'?draftLines():splitIntoSentences(document.getElementById('sText').value); }
+function getDraft(w){ return w==='d'?window._draftSegments:window._sDraftSegments; }
+function setDraft(w,segs){ if(w==='d') window._draftSegments=segs; else window._sDraftSegments=segs; }
+function cropHtml(w){
+  return `<h3>✂️ 逐句裁剪工作台 <span style="font-size:12px;color:var(--muted);font-weight:400">播放 → 标记起点/终点 → 试听 → 添加这一句</span></h3>
+  <div class="crop-time" id="${w}CropTime">当前 0.00s / 0.00s</div>
+  <div class="media-wrap" id="${w}CropMedia"></div>
+  <div class="crop-inputs">
+    <button class="btn btn-ghost btn-sm" onclick="cropMark('${w}','start')">［ 设为起点</button>
+    <button class="btn btn-ghost btn-sm" onclick="cropMark('${w}','end')">］ 设为终点</button>
+    <label>起点 <input type="number" id="${w}CropStart" step="0.05" min="0" oninput="cropInput('${w}')"> 秒</label>
+    <label>终点 <input type="number" id="${w}CropEnd" step="0.05" min="0" oninput="cropInput('${w}')"> 秒</label>
+    <button class="btn btn-primary btn-sm" id="${w}CropAddBtn" onclick="cropAdd('${w}')">＋ 添加这一句</button>
+    <button class="btn btn-blue btn-sm" onclick="cropPreview('${w}')">▶ 试听这段</button>
+    <button class="btn btn-ghost btn-sm" onclick="cropClearCur('${w}')">清除当前</button>
+  </div>
+  <div class="hint">可直接输入秒数（精确到小数点后两位）；也可在播放器暂停到合适位置时点「设为起点 / 设为终点」取当前时间。</div>
+  <div class="crop-rows" id="${w}CropRows"></div>
+  <div class="row" style="margin-top:10px">
+    <button class="btn btn-accent btn-sm" onclick="cropApply('${w}')">✅ 应用裁剪到练习</button>
+    <button class="btn btn-ghost btn-sm" onclick="cropClose('${w}')">收起工作台</button>
+  </div>`;
+}
+function cropInit(){ ['d','s'].forEach(w=>{ const el=document.getElementById(w+'Cropper'); if(el) el.innerHTML=cropHtml(w); renderCropSummary(w); }); }
+function onFileChange(w){
+  setDraft(w,[]);
+  const st=CROP[w]; st.segs=[]; st.start=null; st.end=null; st.editIdx=-1; st.media=null;
+  if(st.url&&st.ownUrl) URL.revokeObjectURL(st.url);
+  st.url=null; st.ownUrl=false;
+  document.getElementById(w+'Cropper').classList.add('hidden');
+  renderCropSummary(w);
+  if(document.getElementById(w+'File').files[0]) setAuto(w,'已选择新文件。请打开裁剪工作台，逐句标记起点和终点。');
+}
+function openCropper(w){
+  const st=CROP[w];
+  const file=document.getElementById(w+'File').files[0];
+  let src=null, tag='audio', fromOld=false;
+  if(file){ src=URL.createObjectURL(file); tag=file.type.startsWith('video/')?'video':'audio'; }
+  else if(editingId&&(w==='d'?editingType==='dictation':editingType==='shadowing')){
+    const item=findItem(editingId);
+    if(item){
+      src=mediaURL(item);
+      const tp=(item.mediaBlob&&item.mediaBlob.type)||(typeof item.mediaDataURL==='string'?item.mediaDataURL.slice(0,24):'');
+      tag=/video/.test(tp)?'video':'audio'; fromOld=true;
+    }
+  }
+  if(!src){ setAuto(w,'请先选择音频或视频文件',true); return; }
+  if(st.url&&st.ownUrl) URL.revokeObjectURL(st.url);
+  st.url=src; st.ownUrl=!!file; st.file=file; st.duration=0;
+  st.segs=JSON.parse(JSON.stringify(getDraft(w)||[]));
+  st.start=null; st.end=null; st.editIdx=-1;
+  const holder=document.getElementById(w+'CropMedia'); holder.innerHTML='';
+  const el=document.createElement(tag);
+  el.src=st.url; el.controls=true;
+  el.addEventListener('loadedmetadata',()=>{ st.duration=el.duration||0; cropRender(w); });
+  el.addEventListener('timeupdate',()=>cropRenderTime(w));
+  holder.appendChild(el); st.media=el;
+  document.getElementById(w+'Cropper').classList.remove('hidden');
+  cropRender(w);
+  setAuto(w,fromOld?'已载入当前练习的原音视频，可调整裁剪区间。':'工作台已打开：播放 → 标记起点/终点 → 试听 → 添加这一句。');
+  document.getElementById(w+'Cropper').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function cropRenderTime(w){
+  const st=CROP[w], el=document.getElementById(w+'CropTime');
+  if(el&&st.media) el.textContent=`当前 ${st.media.currentTime.toFixed(2)}s / ${(st.duration||st.media.duration||0).toFixed(2)}s`;
+}
+function cropRender(w){
+  const st=CROP[w]; cropRenderTime(w);
+  const a=document.getElementById(w+'CropStart'), b=document.getElementById(w+'CropEnd');
+  if(a) a.value=st.start===null?'':st.start;
+  if(b) b.value=st.end===null?'':st.end;
+  const add=document.getElementById(w+'CropAddBtn');
+  if(add) add.textContent=st.editIdx>=0?'更新这一句':'＋ 添加这一句';
+  const rows=document.getElementById(w+'CropRows'); if(!rows) return;
+  if(!st.segs.length){ rows.innerHTML='<div class="hint">还没有裁剪的句子，按上面的步骤逐句添加。</div>'; return; }
+  const texts=cropTexts(w);
+  rows.innerHTML=st.segs.map((sg,i)=>`<div class="crop-row ${i===st.editIdx?'edit':''}">
+    <span class="idx">${i+1}</span>
+    <span class="time">${sg.start.toFixed(2)}–${sg.end.toFixed(2)}s</span>
+    <span class="txt">${escapeHtml(texts[i]||'（暂无对应文本）')}</span>
+    <button class="btn btn-ghost btn-sm" onclick="cropPlaySeg('${w}',${i})">▶</button>
+    <button class="btn btn-blue btn-sm" onclick="cropEditSeg('${w}',${i})">✎</button>
+    <button class="btn btn-ghost btn-sm" onclick="cropMove('${w}',${i},-1)" ${i===0?'disabled':''}>↑</button>
+    <button class="btn btn-ghost btn-sm" onclick="cropMove('${w}',${i},1)" ${i===st.segs.length-1?'disabled':''}>↓</button>
+    <button class="btn btn-danger" onclick="cropRemove('${w}',${i})">删除</button>
+  </div>`).join('');
+}
+function cropInput(w){
+  const st=CROP[w];
+  const a=document.getElementById(w+'CropStart').value, b=document.getElementById(w+'CropEnd').value;
+  st.start=a===''?null:+a; st.end=b===''?null:+b;
+  const add=document.getElementById(w+'CropAddBtn');
+  if(add) add.textContent=st.editIdx>=0?'更新这一句':'＋ 添加这一句';
+}
+function cropMark(w,kind){
+  const st=CROP[w]; if(!st.media) return;
+  const t=+st.media.currentTime.toFixed(2); st[kind]=t;
+  if(st.start!==null&&st.end!==null&&st.start>=st.end){
+    if(kind==='start') st.end=+Math.min(st.duration||Infinity,t+0.1).toFixed(2);
+    else st.start=+Math.max(0,t-0.1).toFixed(2);
+  }
+  cropRender(w);
+}
+function cropClearCur(w){ const st=CROP[w]; st.start=null; st.end=null; st.editIdx=-1; cropRender(w); }
+function cropPreview(w){
+  const st=CROP[w];
+  if(st.start===null||st.end===null||st.end<=st.start){ setAuto(w,'请先设置有效的起点和终点（终点须大于起点）',true); return; }
+  playRange(st.media,st.start,st.end);
+}
+function cropAdd(w){
+  const st=CROP[w];
+  if(st.start===null||st.end===null||st.end<=st.start){ setAuto(w,'起点/终点无效：请确认终点大于起点',true); return; }
+  const seg={start:+st.start.toFixed(2),end:+st.end.toFixed(2)};
+  if(st.editIdx>=0) st.segs[st.editIdx]=seg; else st.segs.push(seg);
+  st.segs.sort((a,b)=>a.start-b.start);
+  st.editIdx=-1; st.start=null; st.end=null;
+  cropRender(w);
+  setAuto(w,'✅ 已记录第 '+st.segs.length+' 句区间，可继续标记下一句。');
+}
+function cropRemove(w,i){ const st=CROP[w]; st.segs.splice(i,1); if(st.editIdx===i) st.editIdx=-1; cropRender(w); }
+function cropEditSeg(w,i){
+  const st=CROP[w]; st.start=st.segs[i].start; st.end=st.segs[i].end; st.editIdx=i; cropRender(w);
+  setAuto(w,'第 '+(i+1)+' 句已载入，修改后点「更新这一句」。');
+}
+function cropPlaySeg(w,i){ const st=CROP[w]; playRange(st.media,st.segs[i].start,st.segs[i].end); }
+function cropMove(w,i,d){
+  const st=CROP[w], s=st.segs, j=i+d;
+  if(j<0||j>=s.length) return;
+  [s[i],s[j]]=[s[j],s[i]];
+  if(st.editIdx===i) st.editIdx=j; else if(st.editIdx===j) st.editIdx=i;
+  cropRender(w);
+}
+function cropApply(w){
+  const st=CROP[w];
+  setDraft(w,JSON.parse(JSON.stringify(st.segs)));
+  renderCropSummary(w);
+  document.getElementById(w+'Cropper').classList.add('hidden');
+  const n=cropTexts(w).length;
+  setAuto(w,'✅ 已应用 '+st.segs.length+' 句裁剪区间'+(n&&st.segs.length!==n?'（文本有 '+n+' 句，数量不一致时可继续补充）':'，与文本句数一致。'));
+}
+function cropClose(w){ document.getElementById(w+'Cropper').classList.add('hidden'); }
+function renderCropSummary(w){
+  const el=document.getElementById(w+'CropSummary'); if(!el) return;
+  const segs=getDraft(w)||[];
+  if(!segs.length){ el.classList.add('hidden'); el.innerHTML=''; return; }
+  el.classList.remove('hidden');
+  el.innerHTML='<b>已裁剪 '+segs.length+' 句：</b>'+segs.map((s,i)=>`${i+1}) ${s.start.toFixed(2)}–${s.end.toFixed(2)}s`).join('　')+
+    `　<button class="btn btn-ghost btn-sm" onclick="openCropper('${w}')">重新裁剪</button>`+
+    `　<button class="btn btn-ghost btn-sm" onclick="cropClear('${w}')">清除</button>`;
+}
+function cropClear(w){
+  setDraft(w,[]); const st=CROP[w]; st.segs=[]; st.editIdx=-1; st.start=null; st.end=null;
+  renderCropSummary(w); setAuto(w,'已清除裁剪区间，学生端将按句数均分音视频。');
+}
+
+/* ================= 听写：改进的自动挖空 ================= */
+const FUNC_WORDS=new Set(('a an the and or but so if of to in on at by for with from as is am are was were be been being do does did have has had can could will would shall should may might must that this these those it its i you he she we they me him her us them my your his our their not no yes there here what which who whom whose when where why how than then just also very too only about into over under again once because while during before after above below up down out off').split(' '));
+const NAME_DICT=new Set(('lily tom john mary bob alice mike sarah david emma jack lucy anna peter sam amy betty cathy daniel eve frank grace helen ivy jane kevin laura monica nancy oscar paul rose steven tina uma victor wendy zach jenny jerry jimmy joe kate larry leo louis maggie maria martin nathan olivia patrick rachel rebecca richard robert scott sean simon stephanie susan thomas tony tyler william china beijing shanghai guangzhou shenzhen london paris america britain japan korea france germany canada australia').split(' '));
+const LINK_PHRASES=('get up|look at|listen to|talk to|wait for|look for|a lot of|lots of|kind of|sort of|out of|because of|instead of|go to|come to|want to|have to|need to|used to|next to|give up|turn on|turn off|put on|take off|find out|figure out|look after|laugh at|good at|tired of|afraid of|full of|think of|speak to|belong to|a piece of|a cup of|make sure|take care|at least|as well|for example|of course|in front of').split('|');
+function splitToken(t){
+  const m=t.match(/^([^A-Za-z]*)([A-Za-z']+)([^A-Za-z]*)$/);
+  return m?{pre:m[1],word:m[2],suf:m[3],w:m[2].toLowerCase().replace(/[^a-z]/g,'')}:null;
+}
+function isProperToken(sp,index,tokens){
+  if(!/^[A-Z]/.test(sp.word)) return false;
+  if(index>0) return true;
+  if(NAME_DICT.has(sp.w)) return true;
+  if(tokens[1]&&/^[A-Z]/.test(tokens[1].replace(/[^A-Za-z]/g,''))) return true;
+  return false;
+}
+function contentScore(w){
+  let s=w.length;
+  if(/(ing|ed|ly|tion|ment|ness|ity|er|or|able|ful|ous|ive|est)$/.test(w)) s+=2;
+  if(w.length>=7) s+=2;
+  return s;
+}
+function autoBlank(){
+  const ta=document.getElementById('dText');
+  const lines=ta.value.split('\n').filter(l=>l.trim());
+  if(!lines.length){ setAuto('d','请先生成或输入文本',true); return; }
+  const used=new Set();
+  const allWords=lines.join(' ').match(/[A-Za-z]+/g)||[];
+  const phraseBudget=Math.max(1,Math.round(allWords.length/20));
+  let phraseUsed=0;
+  ta.value=lines.map(line=>{
+    const tokens=line.match(/\S+/g)||[];
+    const parsed=tokens.map(splitToken);
+    const cand=[];
+    parsed.forEach((sp,i)=>{
+      if(!sp||sp.w.length<3||FUNC_WORDS.has(sp.w)||used.has(sp.w)) return;
+      if(isProperToken(sp,i,tokens)) return;
+      cand.push({i,sp,score:contentScore(sp.w)});
+    });
+    const chosen=new Set();
+    const maxN=Math.min(3,Math.max(1,Math.ceil(cand.length*0.4)));
+    [...cand].sort((a,b)=>b.score-a.score).forEach(c=>{
+      if(chosen.size>=maxN) return;
+      if([c.i-1,c.i+1].filter(n=>chosen.has(n)).length>=2) return;
+      chosen.add(c.i);
+    });
+    let phrase=null;
+    if(phraseUsed<phraseBudget){
+      const lower=parsed.map(p=>p?p.w:'');
+      outer: for(const ph of LINK_PHRASES){
+        const pw=ph.split(' ');
+        if(pw.length<2) continue;
+        for(let i=0;i<=tokens.length-pw.length;i++){
+          let ok=true;
+          for(let j=0;j<pw.length;j++){
+            if(lower[i+j]!==pw[j]||used.has(pw[j])){ ok=false; break; }
+            for(const c of chosen) if(c>=i&&c<i+pw.length){ ok=false; break; }
+            if(!ok) break;
+          }
+          if(ok){ phrase={start:i,len:pw.length}; break outer; }
+        }
+      }
+      if(phrase){ phraseUsed++; phrase.words=lower.slice(phrase.start,phrase.start+phrase.len); phrase.words.forEach(w=>used.add(w)); }
+    }
+    chosen.forEach(i=>used.add(parsed[i].w));
+    const repl={};
+    chosen.forEach(i=>{ const sp=parsed[i]; repl[i]=sp.pre+'{{'+sp.word+'}}'+sp.suf; });
+    if(phrase){
+      const startSp=parsed[phrase.start], endSp=parsed[phrase.start+phrase.len-1];
+      repl[phrase.start]=startSp.pre+'{{'+phrase.words.map((w,j)=>parsed[phrase.start+j].word).join(' ')+'}}';
+      for(let j=1;j<phrase.len;j++) repl[phrase.start+j]='';
+      repl[phrase.start+phrase.len-1]=endSp.suf;
+    }
+    return tokens.map((t,i)=>i in repl?repl[i]:t).filter(Boolean).join(' ');
+  }).join('\n');
+  setAuto('d','✅ 已优化挖空：避开人名和重复词，以实词为主，少量连读词组。');
+}
+
+/* ================= 韵律标注 ================= */
+function cleanWord(w){ return String(w).toLowerCase().replace(/[^a-z]/g,''); }
+function isVowelStart(w){ const c=(cleanWord(w)||'')[0]; return !!c&&'aeiou'.includes(c); }
+function endsCons(w){ const c=(cleanWord(w)||'').slice(-1); return !!c&&'bcdfghjklmnpqrstvwxyz'.includes(c); }
+function endsPlosive(w){ return 'pbtdkg'.includes((cleanWord(w)||'').slice(-1)); }
+function annotateProsody(text){
+  const tokens=text.match(/\S+/g)||[];
+  return tokens.map((raw,i)=>{
+    const w=cleanWord(raw), next=tokens[i+1]?cleanWord(tokens[i+1]):'';
+    let link=null;
+    if(next){
+      if((endsCons(w)&&isVowelStart(next))||(isVowelStart(w)&&isVowelStart(next))) link='liaison';
+      else if(endsPlosive(w)&&!isVowelStart(next)) link='plosive';
+    }
+    return {raw,w,type:FUNC_WORDS.has(w)?'weak':'stress',link,final:endsCons(w)};
+  });
+}
+function renderAnnotated(text){
+  const arr=annotateProsody(text);
+  return arr.map(t=>{
+    const title=(t.type==='stress'?'重读':'弱读')+(t.final?' · 注意尾音':'');
+    const word=`<span class="word ${t.type}" data-w="${escapeHtml(t.w)}" title="${title}">${escapeHtml(t.raw)}</span>`;
+    let link='';
+    if(t.link==='liaison') link='<span class="link liaison" title="连读：前一个词的尾音与后一个词的元音连起来读">⌣</span>';
+    if(t.link==='plosive') link='<span class="link plosive" title="不完全爆破：尾音只做口型不爆破">┐</span>';
+    return word+link+' ';
+  }).join('');
+}
+function updateProsodyPreview(){
+  const el=document.getElementById('sPreview');
+  const v=document.getElementById('sText').value.trim();
+  el.innerHTML=v?renderAnnotated(v):'<span style="color:var(--muted);font-size:13px">韵律标注预览会显示在这里</span>';
+}
+
+/* ================= 通用播放 ================= */
+function speak(text,rate){
+  if(!('speechSynthesis' in window)){ alert('当前浏览器不支持朗读，请上传音频文件。'); return; }
+  window.speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text); u.lang='en-US'; u.rate=rate||0.9; u.pitch=1;
+  window.speechSynthesis.speak(u);
+}
+function renderPlayer(container,item,mediaTag){
+  container.innerHTML='';
+  const url=mediaURL(item);
+  if(url){
+    container.classList.remove('hidden');
+    const el=document.createElement(mediaTag==='video'?'video':'audio');
+    el.src=url; el.controls=true; container.appendChild(el);
+  }else container.classList.add('hidden');
+}
+function fillSelects(){
+  const ds=SAMPLES.concat(window._saved).filter(x=>x.type==='dictation');
+  const ss=SAMPLES.concat(window._saved).filter(x=>x.type==='shadowing');
+  const dSel=document.getElementById('dSelect'), sSel=document.getElementById('sSelect');
+  const dPrev=dSel.value, sPrev=sSel.value;
+  dSel.innerHTML=ds.length?ds.map(x=>`<option value="${x.id}">${escapeHtml(x.title)}${x.sample?'（示例）':''}</option>`).join(''):'<option value="">暂无听写练习</option>';
+  sSel.innerHTML=ss.length?ss.map(x=>`<option value="${x.id}">${escapeHtml(x.title)}${x.sample?'（示例）':''}</option>`).join(''):'<option value="">暂无跟读练习</option>';
+  if(dPrev&&ds.some(x=>x.id===dPrev)) dSel.value=dPrev;
+  if(sPrev&&ss.some(x=>x.id===sPrev)) sSel.value=sPrev;
+}
+function findItem(id){ return SAMPLES.concat(window._saved).find(x=>x.id===id)||null; }
+
+/* ================= 听写：逐句听写 ================= */
+let currentDictation=null, dictLines=[], dictIdx=0, dictAnswers=[], dictResults=[];
+function parseLine(line){
+  const parts=[]; const re=/\{\{([^}]+)\}\}/g; let m,last=0;
+  while((m=re.exec(line))!==null){
+    if(m.index>last) parts.push({t:'text',v:line.slice(last,m.index)});
+    parts.push({t:'blank',v:m[1].trim()}); last=m.index+m[0].length;
+  }
+  if(last<line.length) parts.push({t:'text',v:line.slice(last)});
+  return parts;
+}
+function loadDictation(){
+  const item=findItem(document.getElementById('dSelect').value);
+  document.getElementById('dScore').className='score';
+  if(!item){
+    currentDictation=null; dictLines=[]; dictIdx=0;
+    document.getElementById('dArea').innerHTML='<div class="empty">请先让老师创建听写练习。</div>';
+    document.getElementById('dProgress').textContent='第 0 / 0 句';
+    renderPlayer(document.getElementById('dPlayer'),null,'audio');
+    document.getElementById('dSentPlayer').classList.add('hidden'); return;
+  }
+  currentDictation=item;
+  dictLines=item.content.split('\n').map(s=>s.trim()).filter(Boolean);
+  dictIdx=0;
+  dictAnswers=dictLines.map(()=>[]); dictResults=dictLines.map(()=>null);
+  renderPlayer(document.getElementById('dPlayer'),item,'audio');
+  renderAudioBadge();
+  renderDictSentence();
+  setupSentPlayer();
+}
+function renderDictSentence(){
+  if(!dictLines.length){ document.getElementById('dArea').innerHTML='<div class="empty">暂无句子</div>'; return; }
+  const parts=parseLine(dictLines[dictIdx]);
+  document.getElementById('dArea').innerHTML='<div class="sentences"><div class="sentence"><span class="num">'+(dictIdx+1)+'.</span>'+
+    parts.map((p,k)=>p.t==='text'?escapeHtml(p.v):`<input class="blank" data-k="${k}" data-answer="${escapeHtml(p.v)}" value="${escapeHtml(dictAnswers[dictIdx][k]||'')}" oninput="saveBlankInput(this)" autocomplete="off" spellcheck="false" placeholder="输入">`).join('')+
+    '</div></div>';
+  document.getElementById('dProgress').textContent='第 '+(dictIdx+1)+' / '+dictLines.length+' 句';
+}
+function saveBlankInput(el){ dictAnswers[dictIdx][+el.dataset.k]=el.value; }
+function gotoSentence(delta){
+  const n=dictIdx+delta;
+  if(n<0||n>=dictLines.length) return;
+  const a=document.getElementById('dSentAudio'); if(a){ try{a.pause();}catch(e){} }
+  dictIdx=n; document.getElementById('dScore').className='score'; renderDictSentence();
+  refreshSentPlayer(true);
+}
+function renderAudioBadge(){
+  const badge=document.getElementById('dAudioBadge');
+  if(!currentDictation||!dictLines.length){ badge.className='audio-badge'; return; }
+  const segs=currentDictation.segments||[];
+  if(mediaURL(currentDictation)){
+    badge.className='audio-badge show ok';
+    badge.textContent=segs.length
+      ? '🔊 正在播放老师上传的原音频（已拆分为 '+segs.length+' 句）'
+      : '🔊 正在播放老师上传的原音频（未拆分，按句数均分播放）';
+  }else{
+    badge.className='audio-badge show warn';
+    badge.textContent='⚠️ 该练习没有原音频（未上传或存储已失效），当前为浏览器机器朗读，非真人原声。';
+  }
+}
+function fmtSentTime(sec){ sec=Math.max(0,Math.floor(sec||0)); return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'); }
+/* 当前句的区间：优先用老师裁剪的 segments，否则按句数均分整段音频 */
+function sentBounds(){
+  if(!currentDictation||!dictLines.length) return null;
+  const segs=currentDictation.segments||[];
+  const sg=segs[dictIdx];
+  if(sg&&isFinite(sg.start)&&isFinite(sg.end)&&sg.end>sg.start) return {start:sg.start,end:sg.end};
+  const a=document.getElementById('dSentAudio');
+  const dur=a&&isFinite(a.duration)&&a.duration>0?a.duration:0;
+  if(dur>0){ const one=dur/dictLines.length; return {start:dictIdx*one,end:(dictIdx+1)*one}; }
+  return null;
+}
+let sentAudioBound=false;
+function setupSentPlayer(){
+  const box=document.getElementById('dSentPlayer');
+  const a=document.getElementById('dSentAudio');
+  const url=mediaURL(currentDictation);
+  if(!box||!a) return;
+  if(!url||!dictLines.length){ box.classList.add('hidden'); try{a.pause();}catch(e){} return; }
+  box.classList.remove('hidden');
+  if(a.dataset.srcUrl!==url){ try{a.src=url;}catch(e){} a.dataset.srcUrl=url; }
+  if(!sentAudioBound){
+    sentAudioBound=true;
+    a.addEventListener('loadedmetadata',()=>refreshSentPlayer(true));
+    a.addEventListener('timeupdate',onSentTimeUpdate);
+    a.addEventListener('pause',updateSentPlayBtn);
+    a.addEventListener('play',updateSentPlayBtn);
+    a.addEventListener('ended',()=>{ const cb=document.getElementById('dSentLoop'); if(cb&&cb.checked){ const b=sentBounds(); if(b){ try{a.currentTime=b.start; a.play();}catch(e){} } } });
+  }
+  refreshSentPlayer(true);
+}
+function refreshSentPlayer(reset){
+  const a=document.getElementById('dSentAudio');
+  const r=document.getElementById('dSentRange');
+  const t=document.getElementById('dSentTime');
+  if(!a||!r||!t) return;
+  const b=sentBounds();
+  if(!b){ r.value=0; t.textContent='0:00 / 0:00'; return; }
+  if(reset){ try{ a.currentTime=b.start; }catch(e){} }
+  r.value=0; updateSentTimeLabel(b);
+}
+function updateSentTimeLabel(b){
+  const a=document.getElementById('dSentAudio'), t=document.getElementById('dSentTime');
+  if(!a||!t||!b) return;
+  const cur=Math.max(0,Math.min(b.end-b.start,(a.currentTime||0)-b.start));
+  t.textContent=fmtSentTime(cur)+' / '+fmtSentTime(b.end-b.start);
+}
+function onSentTimeUpdate(){
+  const a=document.getElementById('dSentAudio');
+  const b=sentBounds();
+  if(!a||!b) return;
+  const r=document.getElementById('dSentRange');
+  const span=Math.max(0.001,b.end-b.start);
+  let cur=a.currentTime||0;
+  if(cur>=b.end-0.02){
+    const cb=document.getElementById('dSentLoop');
+    if(cb&&cb.checked){ try{a.currentTime=b.start;}catch(e){} cur=b.start; }
+    else { try{a.pause();}catch(e){} try{a.currentTime=b.end;}catch(e){} cur=b.end; }
+  }else if(cur<b.start-0.02){ try{a.currentTime=b.start;}catch(e){} cur=b.start; }
+  if(r) r.value=Math.round((cur-b.start)/span*1000);
+  updateSentTimeLabel(b);
+}
+function onSentSeek(v){
+  const a=document.getElementById('dSentAudio');
+  const b=sentBounds();
+  if(!a||!b) return;
+  const full=document.querySelector('#dPlayer audio'); if(full&&!full.paused){ try{full.pause();}catch(e){} }
+  try{ a.currentTime=b.start+(+v/1000)*(b.end-b.start); }catch(e){}
+  updateSentTimeLabel(b);
+}
+function toggleSentPlay(){
+  const a=document.getElementById('dSentAudio');
+  if(!a) return;
+  if(a.paused){
+    const full=document.querySelector('#dPlayer audio'); if(full&&!full.paused){ try{full.pause();}catch(e){} }
+    const b=sentBounds();
+    if(b&&((a.currentTime||0)>=b.end-0.02||(a.currentTime||0)<b.start-0.02)){ try{a.currentTime=b.start;}catch(e){} }
+    a.play().catch(()=>{});
+  }else a.pause();
+}
+function updateSentPlayBtn(){
+  const a=document.getElementById('dSentAudio'), btn=document.getElementById('dSentPlayBtn');
+  if(btn) btn.textContent=a.paused?'▶':'⏸';
+}
+function playCurrentSentence(){
+  if(!currentDictation||!dictLines.length) return;
+  const url=mediaURL(currentDictation);
+  if(url){
+    setupSentPlayer();
+    const a=document.getElementById('dSentAudio');
+    if(!a) return;
+    const b=sentBounds();
+    if(b&&((a.currentTime||0)>=b.end-0.02||(a.currentTime||0)<b.start-0.02)){ try{a.currentTime=b.start;}catch(e){} }
+    const full=document.querySelector('#dPlayer audio'); if(full&&!full.paused){ try{full.pause();}catch(e){} }
+    a.play().catch(()=>{});
+    return;
+  }
+  // 确实没有原音频，才朗读，并已在徽章中明确标注
+  speak(dictLines[dictIdx].replace(/\{\{|\}\}/g,''),0.9);
+}
+function playDictation(){
+  if(!currentDictation||!dictLines.length) return;
+  const url=mediaURL(currentDictation);
+  if(url){ const s=document.getElementById('dSentAudio'); if(s&&!s.paused){ try{s.pause();}catch(e){} } const a=document.querySelector('#dPlayer audio'); if(a){ a.currentTime=0; a.play(); } return; }
+  speak(dictLines.map(l=>l.replace(/\{\{|\}\}/g,'')).join('. '),0.9);
+}
+function norm(s){ return String(s).toLowerCase().replace(/[^a-z0-9']/g,''); }
+function checkDictation(){
+  const blanks=[...document.querySelectorAll('#dArea .blank')];
+  if(!blanks.length) return;
+  let ok=0;
+  blanks.forEach(b=>{ const good=norm(b.value)===norm(b.dataset.answer); b.classList.toggle('correct',good); b.classList.toggle('wrong',!good); if(good)ok++; });
+  dictResults[dictIdx]={ok,total:blanks.length};
+  const done=dictResults.filter(Boolean);
+  const totOK=done.reduce((s,r)=>s+r.ok,0), tot=done.reduce((s,r)=>s+r.total,0);
+  const sc=document.getElementById('dScore');
+  sc.className='score show '+(ok===blanks.length?'good':'bad');
+  sc.textContent=`本句 ${ok}/${blanks.length}　·　累计 ${totOK}/${tot}（已完成 ${done.length}/${dictLines.length} 句）`+(dictIdx===dictLines.length-1?'　🎉 已完成全篇！':'');
+}
+function revealDictation(){
+  document.querySelectorAll('#dArea .blank').forEach(b=>{ b.value=b.dataset.answer; dictAnswers[dictIdx][+b.dataset.k]=b.value; b.classList.add('correct'); b.classList.remove('wrong'); });
+}
+
+/* ================= 跟读模块：模仿 + 朗读两阶段 ================= */
+let currentShadowing=null, mediaRecorder=null, recChunks=[], recognition=null;
+let finalTranscript='', recordingBlob=null, recStopped=false, srEnded=false, srUsed=false, finished=false, srError='';
+let shadowStage='imitate', shadowSents=[], shadowIdx=0, imiScores=[], activeStage=null, recGen=0;
+
+function recCfg(stage){
+  return stage==='imitate'
+    ? {script:'imitateScript',result:'imitateResult',pct:'imiPct',dims:'imiDims',heard:'imiHeard',playback:'imiPlayback',status:'imiRecStatus',start:'imiRecStart',stop:'imiRecStop'}
+    : {script:null,result:'readResult',pct:'readPct',dims:'readDims',heard:'readHeard',eval:'readEval',playback:'readPlayback',status:'readRecStatus',start:'readRecStart',stop:'readRecStop'};
+}
+function setRecStatus(id,text,live){
+  const el=document.getElementById(id);
+  if(el) el.innerHTML=`<span class="dot ${live?'live':''}"></span>${escapeHtml(text)}`;
+}
+function getShadowSentences(item){
+  if(!item) return [];
+  if(Array.isArray(item.sentences)&&item.sentences.length) return item.sentences;
+  return splitIntoSentences(item.content);
+}
+function resetResultView(stage){
+  const cfg=recCfg(stage);
+  const pb=document.getElementById(cfg.playback);
+  if(pb){ if(pb.dataset.url) URL.revokeObjectURL(pb.dataset.url); pb.removeAttribute('src'); delete pb.dataset.url; }
+  const localBtn=document.getElementById(stage==='imitate'?'imiLocalBtn':'readLocalBtn');
+  if(localBtn) localBtn.classList.add('hidden');
+  document.getElementById(cfg.result).classList.remove('show');
+  document.getElementById(cfg.pct).textContent='';
+  document.getElementById(cfg.pct).classList.remove('score-good','score-mid','score-bad');
+  if(cfg.dims) document.getElementById(cfg.dims).innerHTML='';
+  document.getElementById(cfg.heard).textContent='';
+  if(cfg.eval) document.getElementById(cfg.eval).textContent='';
+  setRecStatus(cfg.status,'未开始',false);
+}
+function loadShadowing(){
+  stopAll();
+  const item=findItem(document.getElementById('sSelect').value);
+  resetResultView('imitate'); resetResultView('read');
+  if(!item){
+    currentShadowing=null; shadowSents=[];
+    document.getElementById('imitateScript').innerHTML='<div class="empty">请先让老师创建跟读练习。</div>';
+    document.getElementById('sAudioBadge').className='audio-badge';
+    document.getElementById('imiSummary').innerHTML='';
+    renderPlayer(document.getElementById('sPlayer'),null,'audio');
+    return;
+  }
+  currentShadowing=item;
+  shadowSents=getShadowSentences(item);
+  shadowIdx=0;
+  imiScores=new Array(shadowSents.length).fill(null);
+  const isVideo=item.mediaBlob&&/video/.test(item.mediaBlob.type)
+    ||(!item.mediaBlob&&item.mediaDataURL&&/^data:video/.test(item.mediaDataURL));
+  renderPlayer(document.getElementById('sPlayer'),item,isVideo?'video':'audio');
+  renderImitateBadge();
+  renderImitateSentence();
+  switchShadowStage(shadowStage,true);
+}
+function switchShadowStage(stage,silent){
+  shadowStage=stage==='read'?'read':'imitate';
+  if(!silent) stopAll();
+  document.getElementById('stageImitate').classList.toggle('hidden',shadowStage!=='imitate');
+  document.getElementById('stageRead').classList.toggle('hidden',shadowStage!=='read');
+  document.getElementById('stageTabImitate').classList.toggle('active',shadowStage==='imitate');
+  document.getElementById('stageTabRead').classList.toggle('active',shadowStage==='read');
+}
+function renderImitateBadge(){
+  const el=document.getElementById('sAudioBadge');
+  if(!currentShadowing){ el.className='audio-badge'; return; }
+  const url=mediaURL(currentShadowing);
+  const n=(currentShadowing.segments||[]).length;
+  el.classList.add('show');
+  if(url){
+    el.className='audio-badge show '+(n?'ok':'warn');
+    el.textContent=n?`🔊 老师上传的原音视频已拆分为 ${n} 句，逐句播放原声。`
+                    :'🔊 播放老师上传的原音视频（未拆分，按句数均分）。';
+  }else{
+    el.className='audio-badge show warn';
+    el.textContent='⚠️ 该练习没有原音视频，将用浏览器机器朗读（英文默认语音）。';
+  }
+}
+function shadowEqualSegs(){
+  if(!currentShadowing||!shadowSents.length) return [];
+  const stored=currentShadowing.segments;
+  if(Array.isArray(stored)&&stored.length===shadowSents.length) return stored;
+  const el=document.querySelector('#sPlayer video,#sPlayer audio');
+  if(el&&isFinite(el.duration)&&el.duration>0) return equalSegments(el.duration,shadowSents.length);
+  return Array.isArray(stored)&&stored.length?stored:[];
+}
+function applyScore(scriptEl,status){
+  [...scriptEl.querySelectorAll('.word')].forEach((el,i)=>{
+    const s=status[i]||'red';
+    el.classList.remove('correct','partial','wrong');
+    el.classList.add(s==='green'?'correct':s==='blue'?'partial':'wrong');
+  });
+}
+function renderImitateSentence(){
+  const el=document.getElementById('imitateScript');
+  document.getElementById('sImitateProg').textContent=shadowSents.length?`第 ${shadowIdx+1} / ${shadowSents.length} 句`:'第 0 / 0 句';
+  if(!shadowSents.length){ el.innerHTML='<div class="empty">这句练习还没有文本，请在老师端补充。</div>'; return; }
+  el.innerHTML=`<div class="sentence-line"><span class="num">${shadowIdx+1}.</span>${renderAnnotated(shadowSents[shadowIdx])}</div>`;
+  const sc=imiScores[shadowIdx];
+  if(sc){
+    applyScore(el,sc.status);
+    document.getElementById('imiPct').textContent=sc.pct+' 分';
+    paintPct(document.getElementById('imiPct'),sc.pct);
+    renderDims(recCfg('imitate'),sc);
+    document.getElementById('imiHeard').textContent=`识别：${sc.transcript}　｜　读对 ${sc.g} 词 · 接近 ${sc.b} 词 · 待改进 ${sc.r} 词`;
+    document.getElementById('imitateResult').classList.add('show');
+    const pb=document.getElementById('imiPlayback');
+    if(sc.blob){ if(pb.dataset.url) URL.revokeObjectURL(pb.dataset.url); const u=URL.createObjectURL(sc.blob); pb.src=u; pb.dataset.url=u; }
+    setRecStatus('imiRecStatus','本句 '+sc.pct+' 分',false);
+  }else resetResultView('imitate');
+}
+function gotoShadowSentence(delta){
+  if(!shadowSents.length) return;
+  stopAll();
+  shadowIdx=Math.max(0,Math.min(shadowSents.length-1,shadowIdx+delta));
+  renderImitateSentence(); renderImitateSummary();
+}
+function gotoShadowSentenceByIdx(i){
+  if(!shadowSents.length||i<0||i>=shadowSents.length) return;
+  stopAll(); shadowIdx=i; renderImitateSentence(); renderImitateSummary();
+}
+function playShadowSentence(){
+  if(!shadowSents.length) return;
+  const url=mediaURL(currentShadowing);
+  const sg=shadowEqualSegs()[shadowIdx];
+  if(url&&sg){
+    const a=document.querySelector('#sPlayer video,#sPlayer audio');
+    if(a) playRange(a,sg.start,sg.end);
+    else speak(shadowSents[shadowIdx],0.9);
+  }else speak(shadowSents[shadowIdx],0.9);
+}
+function renderImitateSummary(){
+  const el=document.getElementById('imiSummary');
+  const done=imiScores.filter(Boolean).length;
+  if(!done){ el.innerHTML=''; return; }
+  const avg=Math.round(imiScores.filter(Boolean).reduce((a,s)=>a+s.pct,0)/done);
+  el.innerHTML='<div class="bubbles">'+imiScores.map((s,i)=>{
+    const cls=s?scoreTier(s.pct):'';
+    return `<button class="bubble ${cls} ${i===shadowIdx?'cur':''}" onclick="gotoShadowSentenceByIdx(${i})">${i+1}<small>${s?s.pct+'分':'未测'}</small></button>`;
+  }).join('')+`</div><div class="stage-note">已完成 ${done}/${imiScores.length} 句 · 平均 ${avg} 分。点序号可回看该句的评分和录音。</div>`;
+}
+function playScript(){
+  if(!currentShadowing) return;
+  const url=mediaURL(currentShadowing);
+  if(url){ const el=document.querySelector('#sPlayer video,#sPlayer audio'); if(el){ el.currentTime=0; el.play(); } }
+  else speak(currentShadowing.content,0.9);
+}
+
+/* ---- 录音与评分（两阶段共用） ---- */
+async function startShadow(stage){
+  stage=stage||shadowStage;
+  if(!currentShadowing){ alert('请先选择跟读练习'); return; }
+  if(!shadowSents.length){ alert('这句练习还没有文本，请让老师补充'); return; }
+  stopAll(); const gen=recGen; activeStage=stage;
+  finalTranscript=''; recordingBlob=null; recChunks=[]; recStopped=false; srEnded=false; srUsed=false; finished=false; srError='';
+  const player=document.querySelector('#sPlayer video,#sPlayer audio'); if(player) player.pause();
+  const cfg=recCfg(stage);
+  const scriptEl=cfg.script?document.getElementById(cfg.script):null;
+  if(scriptEl) [...scriptEl.querySelectorAll('.word')].forEach(w=>w.classList.remove('correct','partial','wrong'));
+  document.getElementById(cfg.result).classList.remove('show');
+  const localBtn=document.getElementById(stage==='imitate'?'imiLocalBtn':'readLocalBtn');
+  if(localBtn) localBtn.classList.add('hidden');
+  document.getElementById(cfg.start).disabled=true; document.getElementById(cfg.stop).disabled=false;
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(SR){
+    srUsed=true; recognition=new SR(); recognition.lang='en-US'; recognition.continuous=true; recognition.interimResults=false;
+    recognition.onresult=e=>{ if(gen!==recGen) return; let t=''; for(let i=0;i<e.results.length;i++) t+=e.results[i][0].transcript+' '; finalTranscript=t.trim(); };
+    recognition.onerror=e=>{ if(gen!==recGen) return; srError=e.error||''; if(e.error!=='aborted'&&e.error!=='no-speech') setRecStatus(cfg.status,'识别提示：'+e.error,false); };
+    recognition.onend=()=>{ if(gen!==recGen) return; srEnded=true; maybeFinish(gen); };
+    try{ recognition.start(); setRecStatus(cfg.status,'录音中…请大声跟读',true); }catch(err){ if(gen===recGen) srEnded=true; }
+  }else setRecStatus(cfg.status,'录音中…（当前浏览器不支持自动评分，建议 Chrome/Edge）',true);
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    if(gen!==recGen){ stream.getTracks().forEach(t=>t.stop()); return; }
+    mediaRecorder=new MediaRecorder(stream);
+    mediaRecorder.ondataavailable=e=>{ if(gen===recGen&&e.data.size) recChunks.push(e.data); };
+    mediaRecorder.onstop=()=>{ stream.getTracks().forEach(t=>t.stop()); if(gen!==recGen) return; recordingBlob=new Blob(recChunks,{type:mediaRecorder.mimeType||'audio/webm'}); recStopped=true; maybeFinish(gen); };
+    mediaRecorder.start();
+  }catch(e){ if(gen!==recGen) return; recStopped=true; setRecStatus(cfg.status,'无法使用麦克风：'+e.message,false); maybeFinish(gen); }
+}
+function stopShadow(){
+  const cfg=recCfg(activeStage||shadowStage), gen=recGen;
+  if(mediaRecorder&&mediaRecorder.state!=='inactive'){ mediaRecorder.stop(); setRecStatus(cfg.status,'处理中…',false); }
+  else recStopped=true;
+  if(recognition){ try{ recognition.stop(); }catch(e){ srEnded=true; } }
+  document.getElementById(cfg.start).disabled=false; document.getElementById(cfg.stop).disabled=true;
+  setTimeout(()=>{ if(gen===recGen&&!finished){ finished=true; doFinish(activeStage||shadowStage); } },1500);
+}
+function maybeFinish(gen){
+  if(gen!==recGen||finished||!recStopped||!(srEnded||!srUsed)) return;
+  finished=true; doFinish(activeStage||shadowStage);
+}
+function stopAll(){
+  recGen++;
+  if(mediaRecorder&&mediaRecorder.state!=='inactive'){ try{ mediaRecorder.stop(); }catch(e){} }
+  if(recognition){ try{ recognition.stop(); }catch(e){} }
+  if(window.speechSynthesis) window.speechSynthesis.cancel();
+  mediaRecorder=null; recognition=null; activeStage=null;
+  ['imitate','read'].forEach(s=>{ const c=recCfg(s); document.getElementById(c.start).disabled=false; document.getElementById(c.stop).disabled=true; });
+}
+
+function scoreTier(pct){ return pct>=85?'good':pct>=70?'mid':'bad'; }
+function paintPct(pctEl,pct){
+  if(!pctEl) return;
+  pctEl.classList.remove('score-good','score-mid','score-bad');
+  pctEl.classList.add('score-'+scoreTier(pct));
+}
+function scoreTranscript(transcript,scriptEl,targetText){
+  const els=scriptEl?[...scriptEl.querySelectorAll('.word')]:[];
+  const entries=(String(targetText||'').match(/\S+/g)||[]).map((raw,i)=>({
+    el:els[i]||null,
+    w:cleanWord(els[i]?(els[i].dataset.w||els[i].textContent):raw)
+  }));
+  const targets=entries.map(e=>e.w);
+  const spoken=(String(transcript||'').match(/[A-Za-z0-9']+/g)||[]).map(w=>cleanWord(w)).filter(Boolean);
+  const status=new Array(targets.length).fill('red');
+  const used=new Set();
+  alignPairs(targets,spoken).forEach(([ti,si])=>{ status[ti]='green'; used.add(si); });
+  for(let ti=0;ti<targets.length;ti++){
+    if(status[ti]!=='red') continue;
+    let best=-1,bestD=99;
+    for(let si=0;si<spoken.length;si++){
+      if(used.has(si)) continue;
+      const d=lev(targets[ti],spoken[si]);
+      if(d<bestD){ bestD=d; best=si; }
+    }
+    if(best>=0&&bestD<=fuzzyLimit(targets[ti].length)){ status[ti]='blue'; used.add(best); }
+  }
+  for(let ti=0;ti<targets.length-1;ti++){
+    if(status[ti]!=='red'&&status[ti+1]!=='red') continue;
+    const comb=targets[ti]+targets[ti+1];
+    let found=-1;
+    for(let si=0;si<spoken.length;si++) if(!used.has(si)&&spoken[si]===comb){ found=si; break; }
+    if(found>=0){ used.add(found); status[ti]='blue'; status[ti+1]='blue'; }
+  }
+  const anno=annotateProsody(targetText);
+  for(let ti=0;ti<anno.length&&ti<status.length;ti++){
+    if(status[ti]!=='green'||!anno[ti].link) continue;
+    const next=ti+1<status.length?status[ti+1]:'green';
+    if(next==='red'||(anno[ti].link==='plosive'&&next==='blue')) status[ti]='blue';
+  }
+  let g=0,b=0,r=0;
+  entries.forEach((e,i)=>{
+    if(e.el){
+      e.el.classList.remove('correct','partial','wrong');
+      e.el.classList.add(status[i]==='green'?'correct':status[i]==='blue'?'partial':'wrong');
+    }
+    if(status[i]==='green')g++; else if(status[i]==='blue')b++; else r++;
+  });
+  const total=entries.length;
+  return {pct:total?Math.round((g+b*0.6)/total*100):0,g,b,r,total,status};
+}
+/* ================= Part A 评分：声学特征 + 三维度 ================= */
+function paAvg(a){ return a.length?a.reduce((x,y)=>x+y,0)/a.length:0; }
+function paStd(a){ if(a.length<2) return 0; const m=paAvg(a); return Math.sqrt(paAvg(a.map(v=>(v-m)*(v-m)))); }
+function paClamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
+
+/* 从学生录音中提取声学特征：停顿、轻重变化、语速、语调起伏。纯本地，不联网。 */
+function analyzeVoiceFeatures(audioBuf){
+  try{
+    const sr=audioBuf.sampleRate;
+    let data;
+    if(audioBuf.numberOfChannels>1){
+      data=new Float32Array(audioBuf.length);
+      for(let c=0;c<audioBuf.numberOfChannels;c++){ const d=audioBuf.getChannelData(c); for(let i=0;i<d.length;i++) data[i]+=d[i]/audioBuf.numberOfChannels; }
+    }else data=audioBuf.getChannelData(0);
+    const win=Math.max(1,Math.round(sr*0.025)), hop=Math.max(1,Math.round(sr*0.010));
+    const rms=[];
+    for(let i=0;i+win<=data.length;i+=hop){ let s=0; for(let j=0;j<win;j++){ const v=data[i+j]; s+=v*v; } rms.push(Math.sqrt(s/win)); }
+    if(rms.length<12) return null;
+    const frameSec=hop/sr;
+    const peak=Math.max.apply(null,rms);
+    if(peak<1e-4) return null;
+    const sorted=rms.slice().sort((a,b)=>a-b);
+    const noise=sorted[Math.floor(sorted.length*0.1)]||0;
+    const thr=Math.max(noise*1.8,peak*0.06,0.004);
+    const voiced=rms.map(v=>v>=thr);
+    let first=-1,last=-1;
+    for(let i=0;i<voiced.length;i++) if(voiced[i]){ if(first<0)first=i; last=i; }
+    if(first<0||last-first<6) return null;
+    const gaps=[]; let gs=-1;
+    for(let i=first;i<=last;i++){
+      if(!voiced[i]){ if(gs<0) gs=i; }
+      else if(gs>=0){ gaps.push((i-gs)*frameSec); gs=-1; }
+    }
+    const ve=[]; for(let i=first;i<=last;i++) if(voiced[i]) ve.push(rms[i]);
+    const sw=Math.max(1,Math.round(0.25/frameSec));
+    const env=[];
+    for(let i=first;i<=last;i++){ let s=0,n=0; for(let k=Math.max(first,i-sw);k<=Math.min(last,i+sw);k++){ s+=rms[k]; n++; } env.push(s/n); }
+    return {
+      frameSec, voicedDur:ve.length*frameSec, spanDur:(last-first+1)*frameSec,
+      gapCount:gaps.length, pauseCount:gaps.filter(d=>d>=0.12).length,
+      cv:paAvg(ve)>0?paStd(ve)/paAvg(ve):0,
+      envCv:paAvg(env)>0?paStd(env)/paAvg(env):0,
+      profileSrc:{rms,voiced,first,last}
+    };
+  }catch(e){ return null; }
+}
+/* 估算每个词的响度：按元音组（音节近似）把发声帧分段，再看功能词 vs 实词 */
+function wordEnergyProfile(feat,anno){
+  if(!feat||!anno||!anno.length) return null;
+  const syl=anno.map(t=>Math.max(1,(t.w.match(/[aeiouy]+/g)||[]).length));
+  const S=syl.reduce((a,b)=>a+b,0);
+  const idx=[];
+  for(let i=feat.first;i<=feat.last;i++) if(feat.voiced[i]) idx.push(i);
+  if(idx.length<S*1.5) return null;
+  const {rms}=feat.profileSrc;
+  const seg=[]; let p=0;
+  const per=Math.max(1,Math.round(idx.length/S));
+  for(let s=0;s<S;s++){ let sum=0,n=0; for(let k=0;k<per&&p<idx.length;k++,p++){ sum+=rms[idx[p]]; n++; } seg.push(n?sum/n:0); }
+  let q=0;
+  return anno.map((t,i)=>{ let s=0; for(let k=0;k<syl[i]&&q<seg.length;k++,q++) s+=seg[q]; return s/syl[i]; });
+}
+/* 三维度总评分：准确度40 + 流畅度35 + 完整度25 */
+function scorePartA(transcript,targetText,scriptEl,audioBuf,refDuration){
+  const base=scoreTranscript(transcript,scriptEl,targetText);
+  const N=Math.max(1,base.total);
+  const targets=(String(targetText||'').match(/\S+/g)||[]).map(cleanWord).filter(Boolean);
+  const spoken=(String(transcript||'').match(/[A-Za-z0-9']+/g)||[]).map(cleanWord).filter(Boolean);
+  const pairs=alignPairs(targets,spoken);
+  const used=new Set(pairs.map(p=>p[1]));
+  const extra=Math.max(0,spoken.length-used.size);
+  let repeat=0; for(let i=1;i<spoken.length;i++) if(spoken[i]&&spoken[i]===spoken[i-1]) repeat++;
+  const anno=annotateProsody(targetText);
+
+  /* 完整度 25：漏词/增词/重复/是否能读完整个句子 */
+  const coverage=(base.g+base.b*0.7)/N;
+  const compPenalty=Math.min(0.4,extra*0.05+repeat*0.04);
+  const completeness=25*paClamp(coverage-compPenalty,0,1);
+
+  /* 准确度 40：音素与词尾 20 + 单词重音 12（功能词要弱）+ 句子重音 8 */
+  const phonemeFinal=20*((base.g+base.b*0.7)/N);
+  const feat=audioBuf?analyzeVoiceFeatures(audioBuf):null;
+  const profile=feat?wordEnergyProfile(feat,anno):null;
+  let funcContRatio=null;
+  let wordStress, sentStress;
+  if(profile){
+    const fi=[],ci=[];
+    anno.forEach((t,i)=>{ (t.type==='weak'?fi:ci).push(profile[i]); });
+    const fe=paAvg(fi),ce=paAvg(ci);
+    funcContRatio=ce>0?fe/ce:null;
+    const dyn=paClamp((feat.cv-0.12)/0.45,0,1);
+    if(funcContRatio!=null){
+      wordStress=12*(0.5+0.5*paClamp((1.3-funcContRatio)/0.7,0,1));
+      sentStress=8*(0.55+0.45*dyn);
+    }else{ wordStress=12*(0.45+0.55*dyn); sentStress=8*(0.5+0.5*dyn); }
+  }else if(feat){
+    const dyn=paClamp((feat.cv-0.12)/0.45,0,1);
+    wordStress=12*(0.45+0.55*dyn); sentStress=8*(0.5+0.5*dyn);
+  }else{ wordStress=12*0.78; sentStress=8*0.78; }
+  const accuracy=phonemeFinal+wordStress+sentStress;
+
+  /* 流畅度 35：语速10 + 意群停顿10 + 连读弱读10 + 语调5 */
+  let speed,pauses,liaison,intonation;
+  if(feat){
+    const ref=refDuration>0?refDuration:N*0.42;
+    const ratio=feat.spanDur/ref;
+    speed=10*(0.45+0.55*paClamp(1-Math.abs(Math.log(paClamp(ratio,0.2,5)))/0.8,0,1));
+    const expect=Math.max(1,Math.ceil(N/4));
+    pauses=feat.pauseCount<=expect?10:10*(0.45+0.55*paClamp(1-(feat.pauseCount-expect)/Math.max(2,N*0.6),0,1));
+    const dense=feat.gapCount/Math.max(1,N);
+    const dyn=paClamp((feat.cv-0.12)/0.45,0,1);
+    liaison=10*(0.45+0.55*paClamp(1-Math.max(0,dense-0.5)/0.7,0,1))*(0.55+0.45*dyn);
+    intonation=5*(0.5+0.5*paClamp((feat.envCv-0.06)/0.4,0,1));
+  }else{ speed=8; pauses=8; liaison=7; intonation=3.5; }
+  const fluency=speed+pauses+liaison+intonation;
+
+  const pct=Math.round(paClamp(accuracy+fluency+completeness,0,100));
+  const t=Math.round;
+  const notes=[];
+  if(!feat) notes.push('未能分析到录音，语音维度按中性计分；建议用 Chrome/Edge 并允许麦克风。');
+  if(base.r>0||extra>0) notes.push('有漏读或增读的词，先把每个词读全、读准。');
+  if(funcContRatio!=null&&funcContRatio>0.9) notes.push('功能词（冠词/介词/助动词）读得太重，要轻而短。');
+  if(feat){
+    if(pauses<6) notes.push('停顿太碎、像逐词朗读；按意群断句，例如 As a result / many people / ...');
+    if(liaison<6) notes.push('词与词之间断得太开，注意连读与弱读。');
+    if(speed<6){ const r=feat.spanDur/(refDuration>0?refDuration:N*0.42); notes.push(r>1?'语速明显慢于原音，试着连贯跟上节奏。':'语速明显快于原音，放慢并读清楚每个音。'); }
+    if(intonation<3) notes.push('语调偏平，注意句子的升降起伏。');
+  }
+  if(!notes.length) notes.push('准确度、流畅度、完整度都较好，保持自然的轻重与节奏。');
+  return {
+    pct,
+    parts:{accuracy:t(accuracy),fluency:t(fluency),completeness:t(completeness)},
+    sub:{phonemeFinal:t(phonemeFinal),wordStress:t(wordStress),sentStress:t(sentStress),speed:t(speed),pauses:t(pauses),liaison:t(liaison),intonation:t(intonation)},
+    notes, featOk:!!feat,
+    g:base.g,b:base.b,r:base.r,total:base.total,status:base.status
+  };
+}
+function renderDims(cfg,stats){
+  const el=cfg.dims?document.getElementById(cfg.dims):null;
+  if(!el) return;
+  if(!stats||!stats.parts){ el.innerHTML=''; return; }
+  const rows=[['准确度',stats.parts.accuracy,40,'--primary'],['流畅度',stats.parts.fluency,35,'#0d9488'],['完整度',stats.parts.completeness,25,'#7c3aed']];
+  el.innerHTML=rows.map(([n,v,m,c])=>`<div class="dim-row"><b>${n}</b><div class="dim-track"><div class="dim-fill" style="width:${paClamp(v/m*100,0,100)}%;background:${c}"></div></div><span class="dim-val">${v}/${m}</span></div>`).join('')
+    +`<div class="dim-notes ${stats.pct>=85?'ok':''}">${stats.notes.map(n=>'· '+escapeHtml(n)).join('<br>')}</div>`;
+}
+function attachPlayback(cfg){
+  if(!recordingBlob) return;
+  const pb=document.getElementById(cfg.playback);
+  if(pb){
+    if(pb.dataset.url) URL.revokeObjectURL(pb.dataset.url);
+    const u=URL.createObjectURL(recordingBlob); pb.src=u; pb.dataset.url=u;
+  }
+}
+async function finishScore(stage,cfg,transcript){
+  const scriptEl=cfg.script?document.getElementById(cfg.script):null;
+  const targetText=stage==='imitate'?(shadowSents[shadowIdx]||''):(currentShadowing.content||'');
+  setRecStatus(cfg.status,'正在分析语音特征…',true);
+  let audioBuf=null,refDuration=0;
+  try{
+    if(recordingBlob) audioBuf=await decodeAudioFile(recordingBlob);
+    const segs=shadowEqualSegs();
+    refDuration=stage==='imitate'&&segs[shadowIdx]?(segs[shadowIdx].end-segs[shadowIdx].start):0;
+  }catch(e){}
+  const stats=scorePartA(transcript,targetText,scriptEl,audioBuf,refDuration);
+  const pctEl=document.getElementById(cfg.pct);
+  pctEl.textContent=stats.pct+' 分';
+  paintPct(pctEl,stats.pct);
+  renderDims(cfg,stats);
+  document.getElementById(cfg.heard).textContent=`识别：${transcript}　｜　读对 ${stats.g} 词 · 接近 ${stats.b} 词 · 待改进 ${stats.r} 词`;
+  setRecStatus(cfg.status,'完成 · '+stats.pct+' 分',false);
+  if(cfg.eval){
+    const words=stats.pct>=85?'整体表现优秀：准确度、流畅度、完整度都较好。'
+      :stats.pct>=70?'整体不错，按下方提示改进弱读、停顿等细节即可。'
+      :stats.pct>=50?'有几处需要加强，重点看下方各维度诊断。'
+      :'建议回到模仿阶段逐句跟读，先练好轻重、连读和意群节奏。';
+    document.getElementById(cfg.eval).textContent='评价：'+words;
+  }
+  if(stage==='imitate'){
+    imiScores[shadowIdx]={...stats,transcript:transcript,blob:recordingBlob};
+    renderImitateSummary();
+    renderDims(cfg,stats);
+  }
+}
+async function doFinish(stage){
+  stage=stage||shadowStage;
+  const cfg=recCfg(stage);
+  document.getElementById(cfg.start).disabled=false; document.getElementById(cfg.stop).disabled=true;
+  const result=document.getElementById(cfg.result); result.classList.add('show');
+  attachPlayback(cfg);
+  if(finalTranscript){ await finishScore(stage,cfg,finalTranscript); return; }
+  /* 浏览器识别失败：区分网络问题与麦克风问题，并提供本地识别备用 */
+  document.getElementById(cfg.pct).textContent='—';
+  document.getElementById(cfg.pct).classList.remove('score-good','score-mid','score-bad');
+  const localBtn=document.getElementById(stage==='imitate'?'imiLocalBtn':'readLocalBtn');
+  const netFail=srError==='network'||srError==='service-not-allowed';
+  let msg;
+  if(!srUsed) msg='当前浏览器不支持自动评分（建议用 Chrome / Edge）。你的录音已保存，可点下方按钮用本地模型识别评分，或直接回听。';
+  else if(netFail) msg='浏览器自带的语音识别服务连不上（通常是网络原因，与麦克风无关）。你的录音已保存，请点下方「用本地模型识别并评分」——首次需下载模型（几十 MB），之后会自动缓存。也可直接回听录音。';
+  else if(srError==='not-allowed'||srError==='audio-capture') msg='没有取得麦克风权限，请在浏览器地址栏允许麦克风后重新录音。若确实是权限无误，也可点下方按钮用本地模型识别。';
+  else msg='这次没有识别到语音。你的录音已保存，可点下方按钮用本地模型识别评分，或直接回听录音。';
+  document.getElementById(cfg.heard).textContent=msg;
+  if(cfg.eval) document.getElementById(cfg.eval).textContent='';
+  if(localBtn&&recordingBlob){ localBtn.classList.remove('hidden'); localBtn.disabled=false; localBtn.textContent='🖥️ 用本地模型识别并评分'; }
+  setRecStatus(cfg.status,'录音完成 · 待评分',false);
+}
+async function localFallback(stage){
+  stage=stage||shadowStage;
+  const cfg=recCfg(stage), gen=recGen;
+  if(!recordingBlob){ alert('没有可用的录音，请先重新跟读录音。'); return; }
+  const btn=document.getElementById(stage==='imitate'?'imiLocalBtn':'readLocalBtn');
+  if(btn){ btn.disabled=true; btn.textContent='⏳ 正在准备本地模型…'; }
+  setRecStatus(cfg.status,'本地识别中…（首次需下载模型）',true);
+  try{
+    const audioBuf=await decodeAudioFile(recordingBlob);
+    if(gen!==recGen) return;
+    const text=await transcribeAudioBuffer(audioBuf,(m,err)=>{ if(gen===recGen) setRecStatus(cfg.status,m,true); });
+    if(gen!==recGen) return;
+    finalTranscript=text;
+    if(btn) btn.classList.add('hidden');
+    await finishScore(stage,cfg,text);
+  }catch(e){
+    if(gen!==recGen) return;
+    document.getElementById(cfg.heard).textContent='本地识别失败：'+(e&&e.message?e.message:'未知错误')+'。可检查网络后重试，或直接回听录音。';
+    setRecStatus(cfg.status,'本地识别失败',false);
+    if(btn){ btn.disabled=false; btn.textContent='重试本地识别'; }
+  }
+}
+function lev(a,b){
+  if(a===b) return 0;
+  const m=a.length,n=b.length; if(!m||!n) return Math.max(m,n);
+  let prev=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){ const cur=[i]; for(let j=1;j<=n;j++) cur[j]=Math.min(cur[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1)); prev=cur; }
+  return prev[n];
+}
+function fuzzyLimit(len){ return len<=3?1:len<=6?2:3; }
+function alignPairs(a,b){
+  const n=a.length,m=b.length;
+  const dp=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+  for(let i=1;i<=n;i++) for(let j=1;j<=m;j++) dp[i][j]= a[i-1]===b[j-1]?dp[i-1][j-1]+1:Math.max(dp[i-1][j],dp[i][j-1]);
+  const pairs=[]; let i=n,j=m;
+  while(i>0&&j>0){
+    if(a[i-1]===b[j-1]){ pairs.push([i-1,j-1]); i--; j--; }
+    else if(dp[i-1][j]>=dp[i][j-1]) i--; else j--;
+  }
+  return pairs.reverse();
+}
+window._draftSegments=[];
+cropInit();
+refresh();
+</script>
+</body>
+</html>
