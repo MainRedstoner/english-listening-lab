@@ -1,6 +1,10 @@
 # 英语听说训练营 · 听写与跟读
 
 一个面向高中英语教学的**纯静态网页训练工具**，无需账号、无需服务器，打开即用。老师备课制作练习，学生在自己电脑上完成听写与跟读训练。
+### [打开网页（GitHub）](https://mainredstoner.github.io/english-listening-lab/) （建议）
+[打开网页（Work Buddy）](https://english-listening-lab-43469.app.workbuddy.host/?sharecode=RIS775ZFQS)
+
+> 两个页面不一定完全相同，建议优先选择 [GitHub](https://mainredstoner.github.io/english-listening-lab/)，以便获取最新版本的体验
 
 ## 主要功能
 
