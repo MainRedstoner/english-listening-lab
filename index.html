@@ -1280,6 +1280,8 @@ function loadShadowing(){
   shadowSents=getShadowSentences(item);
   shadowIdx=0;
   imiScores=new Array(shadowSents.length).fill(null);
+  /* 提前把老师原音量一遍，学生录完就能直接出分 */
+  getRefAnalysis(item).catch(()=>{});
   const isVideo=item.mediaBlob&&/video/.test(item.mediaBlob.type)
     ||(!item.mediaBlob&&item.mediaDataURL&&/^data:video/.test(item.mediaDataURL));
   renderPlayer(document.getElementById('sPlayer'),item,isVideo?'video':'audio');
@@ -1567,26 +1569,25 @@ function countSyllablePeaks(feat){
 const SHADOW_CAP={ok:100,quiet:100,clipped:60,low_snr:35,short:30,none:0};
 function zeroScore(reason,totalSyl){
   return {
-    pct:0, gate:0, coverage:0, peaks:0, totalSyl:Math.max(0,totalSyl||0),
+    pct:0, gate:0, coverage:0, peaks:0, totalSyl:Math.max(0,totalSyl||0), peakBase:Math.max(0,totalSyl||0),
     quality:'none', capped:true, zero:true, refEstimated:true,
     dims:{pauses:0,speed:0,intonation:0,stress:0}, fluency:0,
     info:{pauseCount:0,rateRatio:0,voicedDur:0},
     notes:[(AUDIO_NOTE[reason]||'这次录音不可用')+'，本次只能记 0 分。']
   };
 }
-function scoreShadow(targetText,audioBuf,refDuration,refEstimated){
+function scoreShadow(targetText,audioBuf,refVoiced,refPeaks,refEstimated,refPauses,refFcr){
   const anno=annotateProsody(targetText);
   const totalSyl=anno.reduce((a,t)=>a+syllableCount(t.raw),0);
   if(!totalSyl) return zeroScore('no_text',0);
   const feat=audioBuf?analyzeVoiceFeatures(audioBuf):{ok:false,reason:'no_audio'};
   if(!feat.ok) return zeroScore(feat.reason,totalSyl);
-  /* 参考发声时长：范读片段里约 73% 是有声段（用练习包 7 段实测 0.67~0.78）；
-     没有可靠原音时按英文朗读的发音速率 5.3 音节/秒 估。 */
-  const refVoiced=refDuration>0?refDuration*0.73:Math.max(1,totalSyl)/5.3;
-  const rateRatio=feat.voicedDur/Math.max(0.3,refVoiced);
+  /* refVoiced / refPeaks 都是老师原音里实测的（同一套 VAD 和音节峰算法），
+     所以"和原音同速、同样读满"就是 1.0，不用猜素材特性。 */
+  const rateRatio=refEstimated?1:feat.voicedDur/Math.max(0.3,refVoiced);
 
-  /* 停顿与意群 30 */
-  const expectPause=Math.max(1,Math.ceil(totalSyl/10));
+  /* 停顿与意群 30：基准优先用范读自己的停顿次数，没有参考才按音节数估 */
+  const expectPause=(!refEstimated&&refPauses!=null)?Math.max(1,refPauses):Math.max(1,Math.ceil(totalSyl/10));
   const pauses=feat.pauseCount<=expectPause?30
     :30*(0.4+0.6*paClamp(1-(feat.pauseCount-expectPause)/Math.max(2,totalSyl*0.15),0,1));
 
@@ -1610,11 +1611,15 @@ function scoreShadow(targetText,audioBuf,refDuration,refEstimated){
     funcContRatio=ce>0?fe/ce:null;
   }
   let stress=25*(0.55+0.45*dyn);
-  if(funcContRatio!=null&&funcContRatio>1.15) stress*=paClamp(1-(funcContRatio-1.15)*1.2,0.6,1);
+  /* 功能词"太响"的判定也相对范读：范读自己就偏响的素材不该扣学生的分 */
+  const fcrLimit=(refFcr!=null&&refFcr>0)?Math.max(1.12,refFcr*1.05):1.25;
+  if(funcContRatio!=null&&funcContRatio>fcrLimit) stress*=paClamp(1-(funcContRatio-fcrLimit)*1.2,0.6,1);
 
-  /* 完整度门：c = 音节峰数 / 目标音节数，门 = c(2−c)；c>1 说明多读/重复，只轻罚 */
+  /* 完整度门：c = 音节峰数 / 参考的峰数（没有参考时才退回文本音节数），
+     门 = c(2−c)；c>1 说明多读/重复，只轻罚 */
   const peaks=countSyllablePeaks(feat);
-  const coverage=paClamp(peaks/Math.max(1,totalSyl),0,2);
+  const peakBase=(!refEstimated&&refPeaks>0)?refPeaks:Math.max(1,totalSyl);
+  const coverage=paClamp(peaks/peakBase,0,2);
   let cEff=coverage;
   /* 说了足够久、只是峰数不够：多半是快读并峰，不按漏读处理（要有可信参考才算） */
   if(!refEstimated&&coverage>=0.4&&coverage<0.9&&rateRatio>=0.95) cEff=Math.max(coverage,0.85);
@@ -1637,13 +1642,13 @@ function scoreShadow(targetText,audioBuf,refDuration,refEstimated){
     else if(rateRatio<0.7) notes.push('语速明显快于参考，放慢并读清楚每个音。');
   }
   if(intonation<12) notes.push('语调偏平，注意句子的升降起伏。');
-  if(funcContRatio!=null&&funcContRatio>1.25) notes.push('功能词（冠词/介词/助动词）读得太重，要轻而短。');
-  if(coverage<0.75) notes.push('只检测到约 '+Math.round(coverage*100)+'% 的音节（'+peaks+'/'+totalSyl+'），可能是漏读，也可能是连读吞音或麦克风没收到轻声。');
+  if(funcContRatio!=null&&funcContRatio>fcrLimit) notes.push('功能词（冠词/介词/助动词）读得太重，要轻而短。');
+  if(coverage<0.75) notes.push('音节峰只有参考的 '+Math.round(coverage*100)+'%（'+peaks+'/'+peakBase+'），可能是漏读，也可能是连读吞音或麦克风没收到轻声。');
   if(pct<raw) notes.push('本次分数受录音质量限制（上限 '+cap+' 分），改善录音后重测会更准。');
   if(!notes.length) notes.push('停顿、语速、语调、轻重都不错，保持这个状态。');
 
   return {
-    pct, gate, coverage, peaks, totalSyl,
+    pct, gate, coverage, peaks, totalSyl, peakBase,
     quality:feat.quality, capped:pct<raw, zero:false, refEstimated,
     dims:{pauses:Math.round(pauses),speed:Math.round(speed),intonation:Math.round(intonation),stress:Math.round(stress)},
     fluency:Math.round(fluency),
@@ -1654,8 +1659,8 @@ function scoreShadow(targetText,audioBuf,refDuration,refEstimated){
 function describeStats(stats){
   if(!stats) return '';
   if(stats.zero) return '本次 0 分 · '+(stats.notes[0]||'没有可分析的内容');
-  return '流利度 '+stats.fluency+' × 完整度门 '+stats.gate.toFixed(2)+'　｜　音节峰 '+stats.peaks+'/'+stats.totalSyl
-    +' · 停顿 '+stats.info.pauseCount+' 处 · 语速 '+(stats.refEstimated?'无参考':'为参考的 '+Math.round(stats.info.rateRatio*100)+'%')
+  return '流利度 '+stats.fluency+' × 完整度门 '+stats.gate.toFixed(2)+'　｜　音节峰 '+stats.peaks+'/'+stats.peakBase
+    +' · 停顿 '+stats.info.pauseCount+' 处 · 语速'+(stats.refEstimated?' 无参考':'为参考的 '+Math.round(stats.info.rateRatio*100)+'%')
     +(stats.capped?' · 受录音质量限制':'');
 }
 function renderDims(cfg,stats){
@@ -1680,33 +1685,110 @@ function attachPlayback(cfg){
     const u=URL.createObjectURL(recordingBlob); pb.src=u; pb.dataset.url=u;
   }
 }
-/* 参考片段时长：只有"老师逐句裁剪过"的 segments 才可信；
-   均分整段时长的估计通常远大于真实句子，会把人判成"读太快"，所以宁可用音节速率估。 */
-function refSegmentDuration(idx){
-  if(!currentShadowing||!shadowSents.length) return {dur:0,estimated:true};
-  const stored=currentShadowing.segments;
-  if(Array.isArray(stored)&&stored.length===shadowSents.length&&stored[idx]){
-    const d=stored[idx].end-stored[idx].start;
-    if(isFinite(d)&&d>0.5) return {dur:d,estimated:false};
-  }
-  return {dur:0,estimated:true};
+/* ============ 参考音频分析：用同一套 VAD 把老师原音量一遍 ============
+   以前用"片段时长 × 0.73"估参考发声时长，但不同素材差别很大
+   （BBC 音频约 0.73，高考 A 卷这种带停顿的教学视频只有 0.50~0.82），
+   估高了就会把所有学生判成"读太快"。这里直接测。 */
+const refCache=new Map();
+async function getRefAnalysis(item){
+  if(!item||item.sample) return null;
+  if(refCache.has(item.id)) return refCache.get(item.id);
+  let out=null;
+  try{
+    const url=mediaURL(item);
+    if(url){
+      const ab=await (await fetch(url)).arrayBuffer();
+      /* 太大的媒体文件不解码，避免低配机器卡住（此时语速按中性计） */
+      if(ab.byteLength<=80*1048576){
+        const AC=window.AudioContext||window.webkitAudioContext;
+        if(AC){
+          const ctx=new AC();
+          let buf=null;
+          try{ buf=await ctx.decodeAudioData(ab); }finally{ try{ ctx.close(); }catch(e){} }
+          const feat=buf?analyzeVoiceFeatures(buf):null;
+          buf=null;
+          if(feat&&feat.ok){
+            const {rms,voiced,first,last}=feat.profileSrc, fs=feat.frameSec;
+            const stored=Array.isArray(item.segments)?item.segments:[];
+            const segDur=[], segPeaks=[], segPauses=[], segFcr=[];
+            const refSents=(item.sentences&&item.sentences.length)?item.sentences
+              :String(item.content||'').split('\n').map(x=>x.trim()).filter(Boolean);
+            stored.forEach((s,si)=>{
+              const i0=Math.max(0,Math.floor(s.start/fs)), i1=Math.min(rms.length,Math.ceil(s.end/fs));
+              if(i1<=i0){ segDur.push(0); segPeaks.push(0); segPauses.push(0); segFcr.push(null); return; }
+              /* 切片后重新定阈值：跟学生单独录这一句时的口径完全一致，
+                 否则整段文件的 p95 会把参考发声时长和峰数都算偏。 */
+              const seg=rms.slice(i0,i1);
+              const thr=Math.max(paPct(seg,0.95)*0.08,paPct(seg,0.10)*2,0.002);
+              const mask=seg.map(v=>v>=thr);
+              segDur.push(mask.filter(Boolean).length*fs);
+              let f0=-1,f1=-1;
+              for(let k=0;k<mask.length;k++) if(mask[k]){ if(f0<0) f0=k; f1=k; }
+              segPeaks.push(f0<0?0:countSyllablePeaks({ok:true,frameSec:fs,profileSrc:{rms:seg,voiced:mask,first:f0,last:f1}}));
+              /* 范读自己的停顿次数，用来当"该停几次"的基准 */
+              let pauses=0, gs=-1;
+              for(let k=Math.max(0,f0);f0>=0&&k<=f1;k++){
+                if(!mask[k]){ if(gs<0) gs=k; }
+                else if(gs>=0){ if((k-gs)*fs>=0.25) pauses++; gs=-1; }
+              }
+              segPauses.push(pauses);
+              /* 范读自己的"功能词/实词"响度比，用来当轻重对比的基准 */
+              let fcr=null;
+              if(f0>=0&&refSents[si]){
+                const anno=annotateProsody(refSents[si]);
+                const prof=wordEnergyProfile({ok:true,profileSrc:{rms:seg,voiced:mask,first:f0,last:f1}},anno);
+                if(prof){
+                  const fi=[],ci=[];
+                  anno.forEach((t,ii)=>{ if(prof[ii]==null) return; (t.type==='weak'?fi:ci).push(prof[ii]); });
+                  const fe=paAvg(fi),ce=paAvg(ci);
+                  if(ce>0) fcr=fe/ce;
+                }
+              }
+              segFcr.push(fcr);
+            });
+            const whole=voiced.slice(first,last+1).filter(Boolean).length*fs;
+            const total=stored.length?segDur.reduce((a,b)=>a+b,0):whole;
+            const totalPeaks=stored.length?segPeaks.reduce((a,b)=>a+b,0):countSyllablePeaks(feat);
+            const totalPauses=stored.length?segPauses.reduce((a,b)=>a+b,0):feat.pauseCount;
+            out={frameSec:fs, segDur, segPeaks, segPauses, segFcr, total:+total.toFixed(2), totalPeaks, totalPauses};
+          }
+        }
+      }
+    }
+  }catch(e){ out=null; }
+  refCache.set(item.id,out);
+  return out;
 }
 async function finishScore(stage,cfg){
   const targetText=stage==='imitate'?(shadowSents[shadowIdx]||''):(currentShadowing?currentShadowing.content:'');
   setRecStatus(cfg.status,'正在分析语音…',true);
-  let audioBuf=null,refDuration=0,refEstimated=true,decodeFailed=false;
+  let audioBuf=null,refVoiced=0,refPeaks=0,refPauses=null,refFcr=null,refEstimated=true,decodeFailed=false;
   try{
     if(recordingBlob) audioBuf=await decodeAudioFile(recordingBlob);
   }catch(e){ decodeFailed=true; }
-  if(stage==='imitate'){
-    const r=refSegmentDuration(shadowIdx);
-    refDuration=r.dur; refEstimated=r.estimated;
-  }else{
-    /* 朗读阶段读的是整篇，直接用原音总时长当参考 */
-    const el=document.querySelector('#sPlayer video,#sPlayer audio');
-    if(el&&isFinite(el.duration)&&el.duration>0){ refDuration=el.duration; refEstimated=false; }
+  const ra=await getRefAnalysis(currentShadowing);
+  if(ra){
+    const stored=(currentShadowing&&Array.isArray(currentShadowing.segments))?currentShadowing.segments:[];
+    if(stage==='imitate'){
+      /* 段数与句数一致时才按句取参考 */
+      if(stored.length===shadowSents.length){
+        const v=ra.segDur[shadowIdx];
+        if(isFinite(v)&&v>0.3){
+          refVoiced=v; refPeaks=ra.segPeaks[shadowIdx]||0;
+          refPauses=ra.segPauses?ra.segPauses[shadowIdx]:null;
+          refFcr=ra.segFcr?ra.segFcr[shadowIdx]:null;
+          refEstimated=false;
+        }
+      }
+    }else if(ra.total>0.3){
+      refVoiced=ra.total; refPeaks=ra.totalPeaks||0;
+      refPauses=ra.totalPauses;
+      const fcrs=(ra.segFcr||[]).filter(x=>x!=null&&x>0);
+      refFcr=fcrs.length?fcrs.reduce((a,b)=>a+b,0)/fcrs.length:null;
+      refEstimated=false;
+    }
   }
-  const stats=decodeFailed?zeroScore('decode_failed',0):scoreShadow(targetText,audioBuf,refDuration,refEstimated);
+  const stats=decodeFailed?zeroScore('decode_failed',0):scoreShadow(targetText,audioBuf,refVoiced,refPeaks,refEstimated,refPauses,refFcr);
   const pctEl=document.getElementById(cfg.pct);
   pctEl.classList.remove('score-good','score-mid','score-bad','flat');
   const heard=document.getElementById(cfg.heard);
