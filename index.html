@@ -1586,15 +1586,17 @@ function scoreShadow(targetText,audioBuf,refVoiced,refPeaks,refEstimated,refPaus
      所以"和原音同速、同样读满"就是 1.0，不用猜素材特性。 */
   const rateRatio=refEstimated?1:feat.voicedDur/Math.max(0.3,refVoiced);
 
-  /* 停顿与意群 30：基准优先用范读自己的停顿次数，没有参考才按音节数估 */
-  const expectPause=(!refEstimated&&refPauses!=null)?Math.max(1,refPauses):Math.max(1,Math.ceil(totalSyl/10));
+  /* 停顿与意群 30：允许次数取三者最大——至少 2 次（学生要换气）、
+     每 10 个音节 1 次（正常意群节奏）、范读次数 +1。范读一口气读完不代表学生不能停。 */
+  const pauseBase=(!refEstimated&&refPauses!=null)?refPauses:Math.ceil(totalSyl/10);
+  const expectPause=Math.max(2,Math.ceil(totalSyl/10),pauseBase+1);
   const pauses=feat.pauseCount<=expectPause?30
     :30*(0.4+0.6*paClamp(1-(feat.pauseCount-expectPause)/Math.max(2,totalSyl*0.15),0,1));
 
   /* 语速 25：只比发声时长，停顿交给上一项，避免同一个毛病扣两次。
      没有可信的参考时长时按中性计（60%），别把估算误差当成"读太快/太慢"。 */
   const speed=refEstimated?15
-    :25*(0.4+0.6*paClamp(1-Math.abs(Math.log(paClamp(rateRatio,0.25,4)))/0.8,0,1));
+    :25*(0.4+0.6*paClamp(1-Math.abs(Math.log(paClamp(rateRatio,0.25,4)))/1.0,0,1));
 
   /* 语调 20 */
   const intonation=20*(0.4+0.6*paClamp((feat.envCv-0.06)/0.4,0,1));
@@ -1635,11 +1637,11 @@ function scoreShadow(targetText,audioBuf,refVoiced,refPeaks,refEstimated,refPaus
   if(AUDIO_NOTE[feat.quality]) notes.push(AUDIO_NOTE[feat.quality]);
   if(refEstimated) notes.push('没有可用的原音参考，语速项按中性计，仅供参考。');
   if(feat.pauseCount>expectPause){
-    notes.push(feat.pauseCount>expectPause*2.5?'停顿太多，按意群断句，别一个词一顿。':'停顿略多，注意意群的连贯。');
+    notes.push((feat.pauseCount>expectPause*2?'停顿太多':'停顿略多')+'（'+feat.pauseCount+' 处，参考 '+pauseBase+' 处），注意意群的连贯。');
   }
   if(!refEstimated&&coverage>=0.75){
-    if(rateRatio>1.5) notes.push('语速明显慢于参考，试着跟上节奏。');
-    else if(rateRatio<0.7) notes.push('语速明显快于参考，放慢并读清楚每个音。');
+    if(rateRatio>1.7) notes.push('语速明显慢于参考，试着跟上节奏。');
+    else if(rateRatio<0.6) notes.push('语速明显快于参考，放慢并读清楚每个音。');
   }
   if(intonation<12) notes.push('语调偏平，注意句子的升降起伏。');
   if(funcContRatio!=null&&funcContRatio>fcrLimit) notes.push('功能词（冠词/介词/助动词）读得太重，要轻而短。');
