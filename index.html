@@ -123,6 +123,7 @@
   .result .pct.score-good{color:var(--ok)}
   .result .pct.score-mid{color:var(--half)}
   .result .pct.score-bad{color:var(--bad)}
+  .result .pct.flat{font-size:20px;color:var(--muted)}
   .dims{display:flex;flex-direction:column;gap:6px;margin-top:10px}
   .dim-row{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
   .dim-row b{min-width:54px;color:var(--ink)}
@@ -982,9 +983,18 @@ function autoBlank(){
 
 /* ================= 韵律标注 ================= */
 function cleanWord(w){ return String(w).toLowerCase().replace(/[^a-z]/g,''); }
+/* 音节数近似：词按元音组并去掉默音 e；数字按位数（50→fifty 2、2026→twenty twenty-six 4）；纯符号记 0 */
+function syllableCount(token){
+  const bare=String(token||'').replace(/[^A-Za-z0-9]/g,'');
+  if(!bare) return 0;
+  if(/^\d+$/.test(bare)) return Math.max(1,Math.min(6,bare.length));
+  let w=bare.toLowerCase();
+  if(w.length>2&&w.endsWith('e')&&!w.endsWith('ee')&&!w.endsWith('le')) w=w.slice(0,-1);
+  return Math.max(1,(w.match(/[aeiouy]+/g)||[]).length);
+}
 function isVowelStart(w){ const c=(cleanWord(w)||'')[0]; return !!c&&'aeiou'.includes(c); }
 function endsCons(w){ const c=(cleanWord(w)||'').slice(-1); return !!c&&'bcdfghjklmnpqrstvwxyz'.includes(c); }
-function endsPlosive(w){ return 'pbtdkg'.includes((cleanWord(w)||'').slice(-1)); }
+function endsPlosive(w){ const c=(cleanWord(w)||'').slice(-1); return !!c&&'pbtdkg'.includes(c); }
 function annotateProsody(text){
   const tokens=text.match(/\S+/g)||[];
   return tokens.map((raw,i)=>{
@@ -1252,7 +1262,7 @@ function resetResultView(stage){
   if(localBtn) localBtn.classList.add('hidden');
   document.getElementById(cfg.result).classList.remove('show');
   document.getElementById(cfg.pct).textContent='';
-  document.getElementById(cfg.pct).classList.remove('score-good','score-mid','score-bad');
+  document.getElementById(cfg.pct).classList.remove('score-good','score-mid','score-bad','flat');
   if(cfg.dims) document.getElementById(cfg.dims).innerHTML='';
   document.getElementById(cfg.heard).textContent='';
   if(cfg.eval) document.getElementById(cfg.eval).textContent='';
@@ -1326,15 +1336,24 @@ function renderImitateSentence(){
   el.innerHTML=`<div class="sentence-line"><span class="num">${shadowIdx+1}.</span>${renderAnnotated(shadowSents[shadowIdx])}</div>`;
   const sc=imiScores[shadowIdx];
   if(sc){
-    applyScore(el,sc.status);
-    document.getElementById('imiPct').textContent=sc.pct+' 分';
-    paintPct(document.getElementById('imiPct'),sc.pct);
+    const pctEl=document.getElementById('imiPct');
+    pctEl.classList.remove('score-good','score-mid','score-bad','flat');
+    if(sc.ok){
+      applyScore(el,sc.status);
+      pctEl.textContent=sc.pct+' 分';
+      paintPct(pctEl,sc.pct);
+      document.getElementById('imiHeard').textContent=`识别：${sc.transcript}　｜　读对 ${sc.g} 词 · 接近 ${sc.b} 词 · 待改进 ${sc.r} 词`;
+      setRecStatus('imiRecStatus','本句 '+sc.pct+' 分',false);
+    }else{
+      pctEl.textContent='无法评分';
+      pctEl.classList.add('flat');
+      document.getElementById('imiHeard').textContent='无法评分：'+(REJECT_TEXT[sc.reason]||'这次录音不可用')+'　｜　点「跟读这一句」再录一次。';
+      setRecStatus('imiRecStatus','无法评分',false);
+    }
     renderDims(recCfg('imitate'),sc);
-    document.getElementById('imiHeard').textContent=`识别：${sc.transcript}　｜　读对 ${sc.g} 词 · 接近 ${sc.b} 词 · 待改进 ${sc.r} 词`;
     document.getElementById('imitateResult').classList.add('show');
     const pb=document.getElementById('imiPlayback');
     if(sc.blob){ if(pb.dataset.url) URL.revokeObjectURL(pb.dataset.url); const u=URL.createObjectURL(sc.blob); pb.src=u; pb.dataset.url=u; }
-    setRecStatus('imiRecStatus','本句 '+sc.pct+' 分',false);
   }else resetResultView('imitate');
 }
 function gotoShadowSentence(delta){
@@ -1359,13 +1378,15 @@ function playShadowSentence(){
 }
 function renderImitateSummary(){
   const el=document.getElementById('imiSummary');
-  const done=imiScores.filter(Boolean).length;
-  if(!done){ el.innerHTML=''; return; }
-  const avg=Math.round(imiScores.filter(Boolean).reduce((a,s)=>a+s.pct,0)/done);
+  const done=imiScores.filter(Boolean);
+  if(!done.length){ el.innerHTML=''; return; }
+  const scored=done.filter(s=>s.ok);
+  const avg=scored.length?Math.round(scored.reduce((a,s)=>a+s.pct,0)/scored.length):0;
   el.innerHTML='<div class="bubbles">'+imiScores.map((s,i)=>{
-    const cls=s?scoreTier(s.pct):'';
-    return `<button class="bubble ${cls} ${i===shadowIdx?'cur':''}" onclick="gotoShadowSentenceByIdx(${i})">${i+1}<small>${s?s.pct+'分':'未测'}</small></button>`;
-  }).join('')+`</div><div class="stage-note">已完成 ${done}/${imiScores.length} 句 · 平均 ${avg} 分。点序号可回看该句的评分和录音。</div>`;
+    const cls=s?(s.ok?scoreTier(s.pct):'bad'):'';
+    const label=s?(s.ok?s.pct+'分':'—'):'未测';
+    return `<button class="bubble ${cls} ${i===shadowIdx?'cur':''}" onclick="gotoShadowSentenceByIdx(${i})">${i+1}<small>${label}</small></button>`;
+  }).join('')+`</div><div class="stage-note">已完成 ${done.length}/${imiScores.length} 句 · 平均 ${avg} 分（不含无法评分的句子）。点序号可回看该句的评分和录音。</div>`;
 }
 function playScript(){
   if(!currentShadowing) return;
@@ -1483,61 +1504,91 @@ function paAvg(a){ return a.length?a.reduce((x,y)=>x+y,0)/a.length:0; }
 function paStd(a){ if(a.length<2) return 0; const m=paAvg(a); return Math.sqrt(paAvg(a.map(v=>(v-m)*(v-m)))); }
 function paClamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
 
-/* 从学生录音中提取声学特征：停顿、轻重变化、语速、语调起伏。纯本地，不联网。 */
+/* 录音不可评时的原因码：一律拒判，不再用中性常数兜底 */
+const REJECT_TEXT={
+  no_audio:'没有录到音频',
+  decode_failed:'录音解码失败，请重新录一遍',
+  too_short:'录音太短，请把这一句完整读完',
+  too_quiet:'声音太小，请靠近麦克风、大声朗读',
+  no_voiced:'没有检测到人声',
+  clipped:'音量过载（爆音），请离麦克风远一点或调低输入音量',
+  low_snr:'背景噪音太大或声音过于平稳，请换安静一点的环境重录',
+  incomplete:'疑似只读了部分内容，请完整读完这一句'
+};
+/* 从学生录音中提取声学特征：停顿、轻重变化、语速、语调起伏。纯本地，不联网。
+   不满足分析条件时返回 {ok:false,reason}，由调用方拒判。 */
 function analyzeVoiceFeatures(audioBuf){
+  if(!audioBuf||!audioBuf.length) return {ok:false,reason:'no_audio'};
+  let data=null, sr=0;
   try{
-    const sr=audioBuf.sampleRate;
-    let data;
-    if(audioBuf.numberOfChannels>1){
-      data=new Float32Array(audioBuf.length);
-      for(let c=0;c<audioBuf.numberOfChannels;c++){ const d=audioBuf.getChannelData(c); for(let i=0;i<d.length;i++) data[i]+=d[i]/audioBuf.numberOfChannels; }
-    }else data=audioBuf.getChannelData(0);
-    const win=Math.max(1,Math.round(sr*0.025)), hop=Math.max(1,Math.round(sr*0.010));
-    const rms=[];
-    for(let i=0;i+win<=data.length;i+=hop){ let s=0; for(let j=0;j<win;j++){ const v=data[i+j]; s+=v*v; } rms.push(Math.sqrt(s/win)); }
-    if(rms.length<12) return null;
-    const frameSec=hop/sr;
-    const peak=Math.max.apply(null,rms);
-    if(peak<1e-4) return null;
-    const sorted=rms.slice().sort((a,b)=>a-b);
-    const noise=sorted[Math.floor(sorted.length*0.1)]||0;
-    const thr=Math.max(noise*1.8,peak*0.06,0.004);
-    const voiced=rms.map(v=>v>=thr);
-    let first=-1,last=-1;
-    for(let i=0;i<voiced.length;i++) if(voiced[i]){ if(first<0)first=i; last=i; }
-    if(first<0||last-first<6) return null;
-    const gaps=[]; let gs=-1;
-    for(let i=first;i<=last;i++){
-      if(!voiced[i]){ if(gs<0) gs=i; }
-      else if(gs>=0){ gaps.push((i-gs)*frameSec); gs=-1; }
-    }
-    const ve=[]; for(let i=first;i<=last;i++) if(voiced[i]) ve.push(rms[i]);
-    const sw=Math.max(1,Math.round(0.25/frameSec));
-    const env=[];
-    for(let i=first;i<=last;i++){ let s=0,n=0; for(let k=Math.max(first,i-sw);k<=Math.min(last,i+sw);k++){ s+=rms[k]; n++; } env.push(s/n); }
-    return {
-      frameSec, voicedDur:ve.length*frameSec, spanDur:(last-first+1)*frameSec,
-      gapCount:gaps.length, pauseCount:gaps.filter(d=>d>=0.12).length,
-      cv:paAvg(ve)>0?paStd(ve)/paAvg(ve):0,
-      envCv:paAvg(env)>0?paStd(env)/paAvg(env):0,
-      profileSrc:{rms,voiced,first,last}
-    };
-  }catch(e){ return null; }
+    sr=audioBuf.sampleRate||0;
+    const ch=audioBuf.numberOfChannels||1;
+    data=new Float32Array(audioBuf.length);
+    for(let c=0;c<ch;c++){ const d=audioBuf.getChannelData(c); for(let i=0;i<d.length;i++) data[i]+=d[i]/ch; }
+  }catch(e){ return {ok:false,reason:'decode_failed'}; }
+  if(!sr||!data||data.length<sr*0.3) return {ok:false,reason:'too_short'};
+  let peakSample=0, clipped=0;
+  for(let i=0;i<data.length;i++){ const v=Math.abs(data[i]); if(v>peakSample) peakSample=v; if(v>=0.99) clipped++; }
+  if(peakSample<0.02) return {ok:false,reason:'too_quiet'};
+  if(clipped/data.length>0.01) return {ok:false,reason:'clipped'};
+  const win=Math.max(1,Math.round(sr*0.025)), hop=Math.max(1,Math.round(sr*0.010));
+  const rms=[];
+  for(let i=0;i+win<=data.length;i+=hop){ let s=0; for(let j=0;j<win;j++){ const v=data[i+j]; s+=v*v; } rms.push(Math.sqrt(s/win)); }
+  if(rms.length<12) return {ok:false,reason:'too_short'};
+  const frameSec=hop/sr;
+  const peak=Math.max.apply(null,rms);
+  if(!(peak>0)) return {ok:false,reason:'too_quiet'};
+  const sorted=rms.slice().sort((a,b)=>a-b);
+  const noise=sorted[Math.floor(sorted.length*0.1)]||0;
+  /* 哼唱、稳态底噪、风扇声这类没有起伏的信号，噪信比接近 1，直接拒判 */
+  if(peak/Math.max(noise,1e-6)<1.8) return {ok:false,reason:'low_snr'};
+  /* 绝对门限：不再依赖"录音里一定有静音段"这个假设 */
+  const thr=Math.max(peak*0.08,noise*1.5,0.01);
+  const voiced=rms.map(v=>v>=thr);
+  let first=-1,last=-1;
+  for(let i=0;i<voiced.length;i++) if(voiced[i]){ if(first<0)first=i; last=i; }
+  if(first<0) return {ok:false,reason:'no_voiced'};
+  const spanDur=(last-first+1)*frameSec;
+  if(spanDur<0.6) return {ok:false,reason:'too_short'};
+  const gaps=[]; let gs=-1;
+  for(let i=first;i<=last;i++){
+    if(!voiced[i]){ if(gs<0) gs=i; }
+    else if(gs>=0){ gaps.push((i-gs)*frameSec); gs=-1; }
+  }
+  const ve=[]; for(let i=first;i<=last;i++) if(voiced[i]) ve.push(rms[i]);
+  const sw=Math.max(1,Math.round(0.25/frameSec));
+  const env=[];
+  for(let i=first;i<=last;i++){ let s=0,n=0; for(let k=Math.max(first,i-sw);k<=Math.min(last,i+sw);k++){ s+=rms[k]; n++; } env.push(s/n); }
+  return {
+    ok:true, reason:null, frameSec, peakRms:peak, noiseRms:noise,
+    voicedDur:ve.length*frameSec, spanDur,
+    gapCount:gaps.length, pauseCount:gaps.filter(d=>d>=0.12).length,
+    cv:paAvg(ve)>0?paStd(ve)/paAvg(ve):0,
+    envCv:paAvg(env)>0?paStd(env)/paAvg(env):0,
+    profileSrc:{rms,voiced,first,last}
+  };
 }
-/* 估算每个词的响度：按元音组（音节近似）把发声帧分段，再看功能词 vs 实词 */
+/* 估算每个词的响度：按音节数把发声帧等分切片（没有强制对齐，只能当趋势看）。
+   纯符号 token 不参与功能词/实词统计，返回 null 表示该词没有分到有效帧。 */
 function wordEnergyProfile(feat,anno){
-  if(!feat||!anno||!anno.length) return null;
-  const syl=anno.map(t=>Math.max(1,(t.w.match(/[aeiouy]+/g)||[]).length));
+  if(!feat||!feat.ok||!anno||!anno.length) return null;
+  const syl=anno.map(t=>syllableCount(t.raw));
   const S=syl.reduce((a,b)=>a+b,0);
+  if(!S) return null;
+  const {rms,voiced,first,last}=feat.profileSrc;
   const idx=[];
-  for(let i=feat.first;i<=feat.last;i++) if(feat.voiced[i]) idx.push(i);
+  for(let i=first;i<=last;i++) if(voiced[i]) idx.push(i);
   if(idx.length<S*1.5) return null;
-  const {rms}=feat.profileSrc;
   const seg=[]; let p=0;
   const per=Math.max(1,Math.round(idx.length/S));
   for(let s=0;s<S;s++){ let sum=0,n=0; for(let k=0;k<per&&p<idx.length;k++,p++){ sum+=rms[idx[p]]; n++; } seg.push(n?sum/n:0); }
   let q=0;
-  return anno.map((t,i)=>{ let s=0; for(let k=0;k<syl[i]&&q<seg.length;k++,q++) s+=seg[q]; return s/syl[i]; });
+  return anno.map((t,i)=>{
+    if(syl[i]<=0) return null;
+    let s=0,n=0;
+    for(let k=0;k<syl[i]&&q<seg.length;k++,q++){ s+=seg[q]; n++; }
+    return n?s/n:null;
+  });
 }
 /* 三维度总评分：准确度40 + 流畅度35 + 完整度25 */
 function scorePartA(transcript,targetText,scriptEl,audioBuf,refDuration){
@@ -1558,66 +1609,61 @@ function scorePartA(transcript,targetText,scriptEl,audioBuf,refDuration){
 
   /* 准确度 40：音素与词尾 20 + 单词重音 12（功能词要弱）+ 句子重音 8 */
   const phonemeFinal=20*((base.g+base.b*0.7)/N);
-  const feat=audioBuf?analyzeVoiceFeatures(audioBuf):null;
-  const profile=feat?wordEnergyProfile(feat,anno):null;
+  const feat=audioBuf?analyzeVoiceFeatures(audioBuf):{ok:false,reason:'no_audio'};
+  if(!feat.ok) return {ok:false,reason:feat.reason};
+  const dyn=paClamp((feat.cv-0.12)/0.45,0,1);
+  const profile=wordEnergyProfile(feat,anno);
   let funcContRatio=null;
   let wordStress, sentStress;
   if(profile){
     const fi=[],ci=[];
-    anno.forEach((t,i)=>{ (t.type==='weak'?fi:ci).push(profile[i]); });
+    anno.forEach((t,i)=>{ if(profile[i]==null) return; (t.type==='weak'?fi:ci).push(profile[i]); });
     const fe=paAvg(fi),ce=paAvg(ci);
     funcContRatio=ce>0?fe/ce:null;
-    const dyn=paClamp((feat.cv-0.12)/0.45,0,1);
     if(funcContRatio!=null){
       wordStress=12*(0.5+0.5*paClamp((1.3-funcContRatio)/0.7,0,1));
       sentStress=8*(0.55+0.45*dyn);
     }else{ wordStress=12*(0.45+0.55*dyn); sentStress=8*(0.5+0.5*dyn); }
-  }else if(feat){
-    const dyn=paClamp((feat.cv-0.12)/0.45,0,1);
-    wordStress=12*(0.45+0.55*dyn); sentStress=8*(0.5+0.5*dyn);
-  }else{ wordStress=12*0.78; sentStress=8*0.78; }
+  }else{ wordStress=12*(0.45+0.55*dyn); sentStress=8*(0.5+0.5*dyn); }
   const accuracy=phonemeFinal+wordStress+sentStress;
 
   /* 流畅度 35：语速10 + 意群停顿10 + 连读弱读10 + 语调5 */
-  let speed,pauses,liaison,intonation;
-  if(feat){
-    const ref=refDuration>0?refDuration:N*0.42;
-    const ratio=feat.spanDur/ref;
-    speed=10*(0.45+0.55*paClamp(1-Math.abs(Math.log(paClamp(ratio,0.2,5)))/0.8,0,1));
-    const expect=Math.max(1,Math.ceil(N/4));
-    pauses=feat.pauseCount<=expect?10:10*(0.45+0.55*paClamp(1-(feat.pauseCount-expect)/Math.max(2,N*0.6),0,1));
-    const dense=feat.gapCount/Math.max(1,N);
-    const dyn=paClamp((feat.cv-0.12)/0.45,0,1);
-    liaison=10*(0.45+0.55*paClamp(1-Math.max(0,dense-0.5)/0.7,0,1))*(0.55+0.45*dyn);
-    intonation=5*(0.5+0.5*paClamp((feat.envCv-0.06)/0.4,0,1));
-  }else{ speed=8; pauses=8; liaison=7; intonation=3.5; }
+  const ref=refDuration>0?refDuration:N*0.42;
+  const ratio=feat.spanDur/ref;
+  const speed=10*(0.45+0.55*paClamp(1-Math.abs(Math.log(paClamp(ratio,0.2,5)))/0.8,0,1));
+  const expect=Math.max(1,Math.ceil(N/4));
+  const pauses=feat.pauseCount<=expect?10:10*(0.45+0.55*paClamp(1-(feat.pauseCount-expect)/Math.max(2,N*0.6),0,1));
+  const dense=feat.gapCount/Math.max(1,N);
+  const liaison=10*(0.45+0.55*paClamp(1-Math.max(0,dense-0.5)/0.7,0,1))*(0.55+0.45*dyn);
+  const intonation=5*(0.5+0.5*paClamp((feat.envCv-0.06)/0.4,0,1));
   const fluency=speed+pauses+liaison+intonation;
 
   const pct=Math.round(paClamp(accuracy+fluency+completeness,0,100));
   const t=Math.round;
   const notes=[];
-  if(!feat) notes.push('未能分析到录音，语音维度按中性计分；建议用 Chrome/Edge 并允许麦克风。');
   if(base.r>0||extra>0) notes.push('有漏读或增读的词，先把每个词读全、读准。');
   if(funcContRatio!=null&&funcContRatio>0.9) notes.push('功能词（冠词/介词/助动词）读得太重，要轻而短。');
-  if(feat){
-    if(pauses<6) notes.push('停顿太碎、像逐词朗读；按意群断句，例如 As a result / many people / ...');
-    if(liaison<6) notes.push('词与词之间断得太开，注意连读与弱读。');
-    if(speed<6){ const r=feat.spanDur/(refDuration>0?refDuration:N*0.42); notes.push(r>1?'语速明显慢于原音，试着连贯跟上节奏。':'语速明显快于原音，放慢并读清楚每个音。'); }
-    if(intonation<3) notes.push('语调偏平，注意句子的升降起伏。');
-  }
+  if(pauses<6) notes.push('停顿太碎、像逐词朗读；按意群断句，例如 As a result / many people / ...');
+  if(liaison<6) notes.push('词与词之间断得太开，注意连读与弱读。');
+  if(speed<6) notes.push(ratio>1?'语速明显慢于原音，试着连贯跟上节奏。':'语速明显快于原音，放慢并读清楚每个音。');
+  if(intonation<3) notes.push('语调偏平，注意句子的升降起伏。');
   if(!notes.length) notes.push('准确度、流畅度、完整度都较好，保持自然的轻重与节奏。');
   return {
-    pct,
+    ok:true, pct,
     parts:{accuracy:t(accuracy),fluency:t(fluency),completeness:t(completeness)},
     sub:{phonemeFinal:t(phonemeFinal),wordStress:t(wordStress),sentStress:t(sentStress),speed:t(speed),pauses:t(pauses),liaison:t(liaison),intonation:t(intonation)},
-    notes, featOk:!!feat,
+    notes, featOk:true,
     g:base.g,b:base.b,r:base.r,total:base.total,status:base.status
   };
 }
 function renderDims(cfg,stats){
   const el=cfg.dims?document.getElementById(cfg.dims):null;
   if(!el) return;
-  if(!stats||!stats.parts){ el.innerHTML=''; return; }
+  if(!stats){ el.innerHTML=''; return; }
+  if(!stats.ok){
+    el.innerHTML='<div class="dim-notes">'+escapeHtml(REJECT_TEXT[stats.reason]||'这次录音无法评分。')+'</div>';
+    return;
+  }
   const rows=[['准确度',stats.parts.accuracy,40,'--primary'],['流畅度',stats.parts.fluency,35,'#0d9488'],['完整度',stats.parts.completeness,25,'#7c3aed']];
   el.innerHTML=rows.map(([n,v,m,c])=>`<div class="dim-row"><b>${n}</b><div class="dim-track"><div class="dim-fill" style="width:${paClamp(v/m*100,0,100)}%;background:${c}"></div></div><span class="dim-val">${v}/${m}</span></div>`).join('')
     +`<div class="dim-notes ${stats.pct>=85?'ok':''}">${stats.notes.map(n=>'· '+escapeHtml(n)).join('<br>')}</div>`;
@@ -1642,22 +1688,32 @@ async function finishScore(stage,cfg,transcript){
   }catch(e){}
   const stats=scorePartA(transcript,targetText,scriptEl,audioBuf,refDuration);
   const pctEl=document.getElementById(cfg.pct);
-  pctEl.textContent=stats.pct+' 分';
-  paintPct(pctEl,stats.pct);
-  renderDims(cfg,stats);
-  document.getElementById(cfg.heard).textContent=`识别：${transcript}　｜　读对 ${stats.g} 词 · 接近 ${stats.b} 词 · 待改进 ${stats.r} 词`;
-  setRecStatus(cfg.status,'完成 · '+stats.pct+' 分',false);
-  if(cfg.eval){
-    const words=stats.pct>=85?'整体表现优秀：准确度、流畅度、完整度都较好。'
-      :stats.pct>=70?'整体不错，按下方提示改进弱读、停顿等细节即可。'
-      :stats.pct>=50?'有几处需要加强，重点看下方各维度诊断。'
-      :'建议回到模仿阶段逐句跟读，先练好轻重、连读和意群节奏。';
-    document.getElementById(cfg.eval).textContent='评价：'+words;
+  pctEl.classList.remove('score-good','score-mid','score-bad','flat');
+  const heard=document.getElementById(cfg.heard);
+  if(!stats.ok){
+    pctEl.textContent='无法评分';
+    pctEl.classList.add('flat');
+    renderDims(cfg,stats);
+    heard.textContent='无法评分：'+(REJECT_TEXT[stats.reason]||'这次录音不可用')+'　｜　点「重新录音」再录一次。';
+    setRecStatus(cfg.status,'无法评分',false);
+    if(cfg.eval) document.getElementById(cfg.eval).textContent='';
+  }else{
+    pctEl.textContent=stats.pct+' 分';
+    paintPct(pctEl,stats.pct);
+    renderDims(cfg,stats);
+    heard.textContent=`识别：${transcript}　｜　读对 ${stats.g} 词 · 接近 ${stats.b} 词 · 待改进 ${stats.r} 词`;
+    setRecStatus(cfg.status,'完成 · '+stats.pct+' 分',false);
+    if(cfg.eval){
+      const words=stats.pct>=85?'整体表现优秀：准确度、流畅度、完整度都较好。'
+        :stats.pct>=70?'整体不错，按下方提示改进弱读、停顿等细节即可。'
+        :stats.pct>=50?'有几处需要加强，重点看下方各维度诊断。'
+        :'建议回到模仿阶段逐句跟读，先练好轻重、连读和意群节奏。';
+      document.getElementById(cfg.eval).textContent='评价：'+words;
+    }
   }
   if(stage==='imitate'){
     imiScores[shadowIdx]={...stats,transcript:transcript,blob:recordingBlob};
     renderImitateSummary();
-    renderDims(cfg,stats);
   }
 }
 async function doFinish(stage){
