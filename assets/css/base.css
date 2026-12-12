@@ -20,7 +20,7 @@ a{color:var(--primary)}
 
 /* ---------- 页头 ---------- */
 header{background:linear-gradient(135deg,#4f46e5,#6d28d9);color:#fff;padding:26px 0 22px;box-shadow:var(--shadow)}
-header .wrap{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:0 20px}
 .brand{display:flex;align-items:center;gap:12px}
 .brand .logo{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:24px}
 .brand h1{margin:0;font-size:21px;letter-spacing:.5px}

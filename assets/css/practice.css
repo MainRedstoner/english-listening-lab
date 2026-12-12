@@ -3,10 +3,29 @@
    听写（挖空 / 逐句播放器 / 检查）与跟读（两阶段 / 录音 / 评分）的样式。
    ------------------------------------------------------------------ */
 
-/* ---------- 顶部标签 ---------- */
-.tabs{display:flex;gap:8px;border-bottom:2px solid var(--line);margin-bottom:20px}
-.tabs button{border:0;background:transparent;padding:10px 18px;font-size:14.5px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-2px}
-.tabs button.active{color:var(--primary);border-bottom-color:var(--primary)}
+/* ---------- 顶部工具条：听写/跟读切换 + 导入练习包（往下滚时吸顶） ---------- */
+.topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;
+  gap:10px 14px;flex-wrap:wrap;margin-top:22px;padding:8px 12px;
+  border:1px solid var(--line);border-radius:var(--radius);
+  background:rgba(255,255,255,.96);box-shadow:var(--shadow);backdrop-filter:blur(8px)}
+.tabs{display:flex;gap:6px}
+.tabs button{border:0;background:transparent;border-radius:10px;padding:9px 18px;font-size:14.5px;
+  font-weight:700;color:var(--muted);cursor:pointer;transition:.18s;font-family:inherit}
+.tabs button:hover{background:#f3f4f6;color:#374151}
+.tabs button.active{background:var(--primary-soft);color:var(--primary-d)}
+.bar-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-left:auto}
+.bar-actions .hint{margin-top:0;max-width:340px}
+/* 窄屏：切换按钮一行，导入按钮整行铺开，好点 */
+@media(max-width:560px){
+  .bar-actions{width:100%;margin-left:0}
+  .bar-actions .hint{order:-1;width:100%;max-width:none;margin-bottom:2px}
+  .bar-actions .btn{flex:1}
+}
+
+/* 一条练习都没有时的引导条 */
+.tip{font-size:13px;line-height:1.65;color:#3730a3;background:var(--primary-soft);
+  border:1px solid #c7d2fe;border-radius:10px;padding:9px 13px;margin-bottom:18px}
+.tip code{background:#fff;color:#b91c1c}
 
 /* ---------- 选择练习 ---------- */
 .picker{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}

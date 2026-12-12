@@ -42,9 +42,20 @@ function switchTab(t){
   }
 }
 
+let importHintTimer=null;
 function setImportHint(msg){
   const el=document.getElementById('importHint');
-  if(el) el.textContent=msg;
+  if(!el) return;
+  el.textContent=msg;
+  /* 工具条上的提示只是回执，过一会儿自己消失，别一直占着位置 */
+  if(importHintTimer) clearTimeout(importHintTimer);
+  importHintTimer=msg?setTimeout(()=>{ el.textContent=''; importHintTimer=null; },12000):null;
+}
+
+/* 一条自己的练习都没有时，在练习区顶部提示去哪导入练习包 */
+function updateEmptyTip(){
+  const el=document.getElementById('emptyTip');
+  if(el) el.classList.toggle('hidden', window._saved.length>0);
 }
 
 /* 导入练习包后自动选中刚导入的第一项（由 core/pkg.js 回调） */
@@ -52,17 +63,18 @@ function afterImport(ids){
   if(!ids||!ids.length) return;
   const first=findItem(ids[0]);
   if(!first) return;
+  updateEmptyTip();
   if(first.type==='dictation'){
     selectOption('dSelect',first.id);
     switchTab('d');
     loadDictation();
-    setImportHint('✅ 已导入 '+ids.length+' 项，已在「听写」里选中：'+first.title);
+    setImportHint('✅ 已导入 '+ids.length+' 项，已切到「听写」：'+first.title);
   }else{
     selectOption('sSelect',first.id);
     const already=shadowTabLoaded;
     switchTab('s');
     if(already) loadShadowing();
-    setImportHint('✅ 已导入 '+ids.length+' 项，已在「跟读」里选中：'+first.title);
+    setImportHint('✅ 已导入 '+ids.length+' 项，已切到「跟读」：'+first.title);
   }
 }
 
@@ -91,12 +103,14 @@ async function refresh(){
   await loadSaved();
   applyStorageNote();
   fillSelects();
+  updateEmptyTip();
 }
 
 async function initPractice(){
   await loadSaved();
   applyStorageNote();
   fillSelects();
+  updateEmptyTip();
   if(!applyDeepLink()) loadDictation();
 }
 initPractice();

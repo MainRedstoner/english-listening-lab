@@ -27,23 +27,22 @@
 
   <div class="notice hidden" id="storageNote" style="margin-top:16px">⚠️ 当前浏览器限制了本地存储：练习文本仍会保留，但音视频在刷新后需要重新导入练习包。建议用 Chrome / Edge 打开。</div>
 
-  <!-- ============ 导入练习包 ============ -->
-  <div class="card">
-    <h2>📥 导入练习包</h2>
-    <p class="sub">老师发来的练习包（<code>.json</code>）在这里导入。导入后练习会出现在下面的「选择练习」里，音视频也一起带进来，不用再上传文件。</p>
-    <div class="row" style="margin-top:10px">
-      <button class="btn btn-blue" onclick="document.getElementById('importFile').click()">选择练习包文件</button>
+  <!-- ============ 顶部工具条：听写 / 跟读 切换 + 导入练习包 ============ -->
+  <div class="topbar">
+    <div class="tabs" role="tablist">
+      <button id="tabD" class="active" onclick="switchTab('d')">✍️ 听写练习</button>
+      <button id="tabS" onclick="switchTab('s')">🗣️ 跟读练习</button>
+    </div>
+    <div class="bar-actions">
+      <span class="hint" id="importHint"></span>
+      <button class="btn btn-blue btn-sm" onclick="document.getElementById('importFile').click()">📥 导入练习包</button>
       <input type="file" id="importFile" accept=".json,application/json" class="hidden" onchange="importPackage(this)">
-      <span class="hint" id="importHint">还没有导入过练习包。</span>
     </div>
   </div>
 
   <!-- ============ 练习区 ============ -->
   <div class="card">
-    <div class="tabs">
-      <button id="tabD" class="active" onclick="switchTab('d')">✍️ 听写练习</button>
-      <button id="tabS" onclick="switchTab('s')">🗣️ 跟读练习</button>
-    </div>
+    <div class="tip hidden" id="emptyTip">👋 还没有练习？找老师要练习包（<code>.json</code>），点右上角「📥 导入练习包」导进来；也可以先选下面的「示例」练一下。</div>
 
     <!-- 听写：逐句 -->
     <section id="panelD">
