@@ -1468,7 +1468,7 @@ function bufferToMono(audioBuf){
   return out;
 }
 const MFCC_N=512, MFCC_MEL=26, MFCC_DIM=13;
-function mfccFrames(samples,sr,voicedMask){
+function mfccFrames(samples,sr){
   if(!samples||!sr) return [];
   const N=MFCC_N, win=Math.max(32,Math.round(sr*0.025)), hop=Math.max(1,Math.round(sr*0.010));
   if(samples.length<win*4) return [];
@@ -1494,12 +1494,7 @@ function mfccFrames(samples,sr,voicedMask){
   }
   const re=new Float32Array(N), im=new Float32Array(N), pw=new Float32Array(N/2+1);
   const frames=[];
-  let fi=0;
-  for(let s=0;s+win<=samples.length;s+=hop,fi++){
-    /* 静音帧直接跳过（连 CMN 都不参与）：它们的 c0 能到 -500，
-       混进来会把整段的倒谱均值拉偏，也会让 DTW 距离爆炸。
-       停顿本身由"停顿与意群"那一项负责，这里只比发声部分。 */
-    if(voicedMask&&!voicedMask[fi]) continue;
+  for(let s=0;s+win<=samples.length;s+=hop){
     re.fill(0); im.fill(0);
     for(let i=0;i<win;i++) re[i]=samples[s+i]*w[i];
     fftInPlace(re,im);
@@ -1510,27 +1505,22 @@ function mfccFrames(samples,sr,voicedMask){
       for(let m=0;m<MFCC_MEL;m++){
         const f=filt[m]; let e=0;
         for(let k=0;k<f.ws.length;k++) e+=pw[f.start+k]*f.ws[k];
-        sum+=Math.log(Math.max(e,1e-8))*cosT[q][m];
+        sum+=Math.log(Math.max(e,1e-10))*cosT[q][m];
       }
       c[q]=sum;
     }
-    /* c0 是各 mel 带对数能量的和，量级比其它维大 26 倍，但它正是区分"读的内容不同"
-       的主要线索，所以保留原值。静音帧不参与比对（见 voicedMfcc），不会炸。 */
     frames.push(c);
   }
   if(!frames.length) return [];
   /* 倒谱均值归一化：抹掉话机/音色造成的整体偏移，只留相对轨迹 */
-  const dim=frames[0].length;
-  const mean=new Float32Array(dim);
-  frames.forEach(c=>{ for(let q=0;q<dim;q++) mean[q]+=c[q]; });
-  for(let q=0;q<dim;q++) mean[q]/=frames.length;
-  frames.forEach(c=>{ for(let q=0;q<dim;q++) c[q]-=mean[q]; });
+  const mean=new Float32Array(MFCC_DIM);
+  frames.forEach(c=>{ for(let q=0;q<MFCC_DIM;q++) mean[q]+=c[q]; });
+  for(let q=0;q<MFCC_DIM;q++) mean[q]/=frames.length;
+  frames.forEach(c=>{ for(let q=0;q<MFCC_DIM;q++) c[q]-=mean[q]; });
   return frames;
 }
-/* 只保留发声帧：静音帧的 c0 能到 -500，一个停顿就会把 DTW 距离炸掉；
-   停顿本身已经由"停顿与意群"那一项管，不需要参与内容比对。 */
-
-function dtwDist(A,B){  const n=A.length, m=B.length;
+function dtwDist(A,B){
+  const n=A.length, m=B.length;
   if(!n||!m) return null;
   const frameDist=(a,b)=>{ let s=0; for(let q=0;q<a.length;q++){ const d=a[q]-b[q]; s+=d*d; } return Math.sqrt(s/a.length); };
   const band=Math.max(20,Math.floor(Math.max(n,m)*0.25));
@@ -1545,9 +1535,8 @@ function dtwDist(A,B){  const n=A.length, m=B.length;
   }
   return prev[m]/(n+m);
 }
-/* 距离 -> 0..1 相似度：2.5 以内不扣（换人、换麦、换速、加停顿），7.0 以上算完全不像。
-   实测（只比发声帧）：同句换音色 0.13~0.19、前后加静音 0.9~1.6、中间插停顿 0.6~1.8、
-   读成别的句子 5.5~5.9、打乱词序 4.9~5.5。 */
+/* 距离 -> 0..1 相似度：2.5 以内不扣（换人、换麦、略快略慢），7.0 以上算完全不像。
+   实测：同句换音色 0.13~0.20、读成别的句子 5.8~12.1、一词一顿 25~31。 */
 function contentSimilarity(d){ return d==null?null:paClamp(1-(d-2.5)/4.5,0,1); }
 
 /* 录音质量提示：任何情况都会出分，质量差只是压低上限 */
@@ -1745,19 +1734,14 @@ function scoreShadow(targetText,audioBuf,refVoiced,refPeaks,refEstimated,refPaus
 
   const fluency=paClamp(pauses+speed+intonation+stress,0,100);
 
-  /* 内容匹配（权重 75%）：把学生的 MFCC 轨迹和范读对齐，乱的读音对不上。
-     两边都必须先裁到"发声区间"——真实录音前后都有按录音键留下的空白，
-     直接对齐会让静音帧被迫匹配语音帧，距离虚高（实测多 0.5s 静音就从 100 掉到 0）。 */
+  /* 内容匹配（权重 70%）：把学生的 MFCC 轨迹和范读对齐，乱的读音对不上 */
   let contentSim=null, dtwD=null;
   if(!refEstimated&&refMfcc&&refMfcc.length){
     const samples=bufferToMono(audioBuf);
-    if(samples){
-      const sr2=audioBuf.sampleRate||48000;
-      const sf=mfccFrames(samples,sr2,feat.profileSrc.voiced);
-      if(sf.length>3){
-        dtwD=dtwDist(refMfcc,sf);
-        contentSim=contentSimilarity(dtwD);
-      }
+    const sf=samples?mfccFrames(samples,audioBuf.sampleRate):[];
+    if(sf.length>3){
+      dtwD=dtwDist(refMfcc,sf);
+      contentSim=contentSimilarity(dtwD);
     }
   }
   /* 有内容分：0.75 内容 + 0.25 节奏；没有原音参考时只能看节奏 */
@@ -1894,13 +1878,10 @@ async function getRefAnalysis(item){
                 }
               }
               segFcr.push(fcr);
-              /* 该句的 MFCC 轨迹（只留发声帧），作为"声音内容"的比对模板 */
+              /* 该句的 MFCC 轨迹，作为"声音内容"的比对模板 */
               if(refSamples){
-                const a=Math.max(0,Math.floor(s.start*refSr));
-                const b=Math.min(refSamples.length,Math.floor(s.end*refSr));
-                if(b-a>refSr*0.2){
-                  segMfcc.push(mfccFrames(refSamples.subarray(a,b),refSr,mask));
-                }else segMfcc.push([]);
+                const a=Math.max(0,Math.floor(s.start*refSr)), b=Math.min(refSamples.length,Math.floor(s.end*refSr));
+                segMfcc.push(b-a>refSr*0.2?mfccFrames(refSamples.subarray(a,b),refSr):[]);
               }else segMfcc.push([]);
             });
             const whole=voiced.slice(first,last+1).filter(Boolean).length*fs;
