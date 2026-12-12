@@ -126,7 +126,7 @@ function renderDims(cfg,stats){
   if(!el) return;
   if(!stats){ el.innerHTML=''; return; }
   const rows=[
-    ['停顿与意群',stats.dims.pauses,30,'--primary'],
+    ['停顿与意群',stats.dims.pauses,30,'var(--primary)'],
     ['语速',stats.dims.speed,25,'#0d9488'],
     ['语调',stats.dims.intonation,20,'#7c3aed'],
     ['轻重对比',stats.dims.stress,25,'#d97706']
