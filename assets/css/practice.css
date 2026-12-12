@@ -35,9 +35,10 @@ header .bar-actions .btn:hover{background:#eef2ff}
 .tip code{background:#fff;color:#b91c1c}
 .tip.ok{color:var(--ok);background:var(--okbg);border-color:#bbf7d0}
 
-/* ---------- 选择练习 ---------- */
-.picker{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
-.picker>div{flex:1;min-width:230px}
+/* ---------- 选择练习：靠左、定宽，不铺满中间 ---------- */
+.picker{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;justify-content:flex-start}
+.picker>div{flex:0 0 auto;width:320px;max-width:100%}
+@media(max-width:560px){.picker>div{width:100%}}
 
 /* ---------- 播放器 ---------- */
 .player{display:flex;align-items:center;gap:12px;background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:16px 0;flex-wrap:wrap}
