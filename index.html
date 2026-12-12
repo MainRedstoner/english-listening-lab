@@ -19,26 +19,21 @@
         <p>高中英语 · 听写 &amp; 跟读练习</p>
       </div>
     </div>
-    <a class="navlink" href="teacher.html">👩‍🏫 老师备课</a>
+    <div class="tabs" role="tablist">
+      <button id="tabD" class="active" onclick="switchTab('d')">✍️ 听写练习</button>
+      <button id="tabS" onclick="switchTab('s')">🗣️ 跟读练习</button>
+    </div>
+    <div class="bar-actions">
+      <button class="btn btn-sm" onclick="document.getElementById('importFile').click()">📥 导入练习包</button>
+      <input type="file" id="importFile" accept=".json,application/json" class="hidden" onchange="importPackage(this)">
+      <a class="navlink" href="teacher.html">👩‍🏫 老师备课</a>
+    </div>
   </div>
 </header>
 
 <main class="wrap">
 
   <div class="notice hidden" id="storageNote" style="margin-top:16px">⚠️ 当前浏览器限制了本地存储：练习文本仍会保留，但音视频在刷新后需要重新导入练习包。建议用 Chrome / Edge 打开。</div>
-
-  <!-- ============ 顶部工具条：听写 / 跟读 切换 + 导入练习包 ============ -->
-  <div class="topbar">
-    <div class="tabs" role="tablist">
-      <button id="tabD" class="active" onclick="switchTab('d')">✍️ 听写练习</button>
-      <button id="tabS" onclick="switchTab('s')">🗣️ 跟读练习</button>
-    </div>
-    <div class="bar-actions">
-      <span class="hint" id="importHint"></span>
-      <button class="btn btn-blue btn-sm" onclick="document.getElementById('importFile').click()">📥 导入练习包</button>
-      <input type="file" id="importFile" accept=".json,application/json" class="hidden" onchange="importPackage(this)">
-    </div>
-  </div>
 
   <!-- ============ 练习区 ============ -->
   <div class="card">
