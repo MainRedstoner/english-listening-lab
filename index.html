@@ -39,6 +39,8 @@
   textarea{min-height:100px;resize:vertical;line-height:1.7}
   input[type=file]{width:100%;font-size:13px;padding:9px;border:1.5px dashed #c7d2fe;border-radius:10px;background:var(--primary-soft);color:var(--primary-d)}
   .hint{font-size:12px;color:var(--muted);margin-top:6px}
+  .hint.ok{color:var(--ok)}
+  .hint.err{color:var(--bad)}
   .hint code{background:#f3f4f6;padding:1px 5px;border-radius:5px;color:#b91c1c}
   .btn{border:0;border-radius:10px;padding:11px 20px;font-size:14px;font-weight:600;cursor:pointer;transition:.18s;font-family:inherit}
   .btn-primary{background:var(--primary);color:#fff}
@@ -224,7 +226,7 @@
 
       <div class="card">
         <h2>② 跟读练习</h2>
-        <p class="sub">学生先在模仿阶段看韵律标注逐句跟读，再在朗读阶段直接对照原音视频朗读（不显示文本）。评分是教学辅助：流利度 100（停顿与意群 / 语速 / 语调 / 轻重对比）× 完整度门。<b>不判断发音与音素是否正确</b>，不能当作考试估分。</p>
+        <p class="sub">学生先在模仿阶段看韵律标注逐句跟读，再在朗读阶段直接对照原音视频朗读（不显示文本）。评分是教学辅助：<b>内容覆盖 70%</b>（把学生录音转成文字，和范读文本比覆盖率，读错词、漏读、读成别的内容都会掉分）+ <b>节奏 30%</b>（停顿 / 语速 / 语调 / 轻重），再乘完整度门。<b>不逐音素判对错</b>，但读错内容会明确指出来。</p>
         <label>练习标题</label>
         <input type="text" id="sTitle" placeholder="例如：自我介绍跟读">
         <label>视频或音频文件（可选）</label>
@@ -329,7 +331,7 @@
           </div>
           <div id="imitateScript" class="script"></div>
           <div class="legend">
-            <b>跟读评分（教学辅助，非考试标准）：</b>流利度 100（停顿与意群 30 / 语速 25 / 语调 20 / 轻重对比 25）× 完整度门（按检测到的音节数估覆盖率）。<b>不判断发音与音素是否正确</b>，请对照范读回听。<br>
+            <b>跟读评分（教学辅助，非考试标准）：</b>内容覆盖 70%（用本地识别模型核对有没有读对、读全）+ 节奏 30%（停顿 / 语速 / 语调 / 轻重），再乘完整度门。首次使用会下载约 40MB 识别模型，之后离线可用；模型没就绪时只评节奏。<br>
             <b>总分着色：</b><span style="color:var(--ok)">■ 绿</span> ≥85　<span style="color:var(--half)">■ 蓝</span> 70–84　<span style="color:var(--bad)">■ 红</span> ≤69<br>
             <b>韵律标记：</b>词后「重 / 弱」= 重读或弱读　<span class="link liaison">⌣</span> 连读　<span class="link plosive">┐</span> 不完全爆破　<span style="color:var(--muted)">（按拼写自动标注，是朗读提示，不是对你朗读的检测）</span>
           </div>
@@ -338,6 +340,7 @@
             <button id="imiRecStop" class="btn btn-danger" onclick="stopShadow()" disabled>■ 停止</button>
             <span id="imiRecStatus" style="font-size:13px;color:var(--muted)"><span class="dot"></span>未开始</span>
           </div>
+          <div id="sModelHint" class="hint"></div>
           <div id="imitateResult" class="result">
             <div class="pct" id="imiPct"></div>
             <div class="dims" id="imiDims"></div>
@@ -635,16 +638,30 @@ function renderTeacherList(){
 }
 
 /* ================= 自动转写 ================= */
-let transcriber=null, transcriberPromise=null;
+let transcriber=null, transcriberPromise=null, transcriberState='idle', transcriberProgress='';
 const TRANSFORMERS_CDNS=['https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2','https://unpkg.com/@xenova/transformers@2.17.2'];
 function setAuto(which,msg,err){
   const el=document.getElementById(which+'AutoStatus');
-  el.textContent=msg; el.classList.toggle('err',!!err);
+  if(el){ el.textContent=msg; el.classList.toggle('err',!!err); }
+  if(which==='s') renderModelHint();
+}
+function renderModelHint(){
+  const el=document.getElementById('sModelHint');
+  if(!el) return;
+  if(transcriberState==='ready'){ el.textContent='✅ 内容核对已就绪（本地识别模型已缓存）'; el.className='hint ok'; }
+  else if(transcriberState==='loading'){ el.textContent='⏳ 正在准备内容核对模型'+(transcriberProgress?'：'+transcriberProgress:'')+'（首次约 40MB，可能要 1~3 分钟）'; el.className='hint'; }
+  else if(transcriberState==='error'){ el.textContent='⚠️ 内容核对模型加载失败，本页只评节奏'; el.className='hint err'; }
+  else el.textContent='';
+}
+function ensureTranscriber(){
+  if(transcriberState==='ready'||transcriberState==='loading') return;
+  getTranscriber(null,(msg,err)=>{ if(!err) transcriberProgress=msg; renderModelHint(); }).catch(()=>{});
 }
 async function getTranscriber(which,report){
   if(transcriber) return transcriber;
   if(transcriberPromise) return transcriberPromise;
   const say=(msg,err)=>{ if(typeof report==='function') report(msg,err); else if(which) setAuto(which,msg,err); };
+  transcriberState='loading';
   transcriberPromise=(async()=>{
     say('正在加载本地识别组件…');
     let mod=null,lastErr=null;
@@ -659,8 +676,8 @@ async function getTranscriber(which,report){
     let pipe=null;
     try{ mod.env.remoteHost='https://hf-mirror.com'; pipe=await mod.pipeline('automatic-speech-recognition','Xenova/whisper-tiny.en',options); }
     catch(e){ mod.env.remoteHost='https://huggingface.co'; pipe=await mod.pipeline('automatic-speech-recognition','Xenova/whisper-tiny.en',options); }
-    transcriber=pipe; return pipe;
-  })();
+    transcriber=pipe; transcriberState='ready'; renderModelHint(); return pipe;
+  })().catch(e=>{ transcriberState='error'; renderModelHint(); throw e; });
   return transcriberPromise;
 }
 function decodeAudioFile(file){
@@ -1282,6 +1299,9 @@ function loadShadowing(){
   imiScores=new Array(shadowSents.length).fill(null);
   /* 提前把老师原音量一遍，学生录完就能直接出分 */
   getRefAnalysis(item).catch(()=>{});
+  /* 后台准备内容核对模型（首次约 40MB），没好之前只评节奏 */
+  ensureTranscriber();
+  renderModelHint();
   const isVideo=item.mediaBlob&&/video/.test(item.mediaBlob.type)
     ||(!item.mediaBlob&&item.mediaDataURL&&/^data:video/.test(item.mediaDataURL));
   renderPlayer(document.getElementById('sPlayer'),item,isVideo?'video':'audio');
@@ -1430,7 +1450,51 @@ function paintPct(pctEl,pct){
   pctEl.classList.remove('score-good','score-mid','score-bad');
   pctEl.classList.add('score-'+scoreTier(pct));
 }
-/* ================= 跟读评分：纯声学（流利度 × 完整度门） ================= */
+/* ================= 内容核对：用本地识别模型比对文本覆盖率 =================
+   纯声学方法分不开"换人"和"改几个词"——用 TTS 实测：换音色 5.82、同一个声音读错两个词 5.08，
+   换音色的距离比读错词还大。所以内容只能靠识别。
+   但只算整体覆盖率，不做逐词判红：
+   - 数字、标点一律忽略，避免"50 vs fifty"这类硬伤
+   - 允许一个字母的拼写差异（read/red、单复数）
+   - 覆盖率平方后计分，读漏读错权重高
+*/
+function lev(a,b){
+  if(a===b) return 0;
+  const m=a.length,n=b.length; if(!m||!n) return Math.max(m,n);
+  let prev=Array.from({length:n+1},(_,j)=>j);
+  for(let i=1;i<=m;i++){ const cur=[i]; for(let j=1;j<=n;j++) cur[j]=Math.min(cur[j-1]+1,prev[j]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1)); prev=cur; }
+  return prev[n];
+}
+function contentWords(s){
+  return (String(s||'').toLowerCase().match(/[a-z']+/g)||[]).filter(w=>w.replace(/'/g,'').length>1);
+}
+function wordNear(a,b){
+  const x=a.replace(/'/g,''), y=b.replace(/'/g,'');
+  if(x===y) return true;
+  if(x.length<4||y.length<4) return false;
+  return Math.abs(x.length-y.length)<=1&&lev(x,y)<=1;
+}
+function contentCoverage(target,transcript){
+  const t=contentWords(target).filter(w=>!/^\d+$/.test(w));
+  const s=contentWords(transcript);
+  if(!t.length) return null;
+  const n=t.length,m=s.length;
+  const dp=Array.from({length:n+1},()=>new Int16Array(m+1));
+  for(let i=1;i<=n;i++) for(let j=1;j<=m;j++){
+    dp[i][j]=wordNear(t[i-1],s[j-1])?dp[i-1][j-1]+1:Math.max(dp[i-1][j],dp[i][j-1]);
+  }
+  /* 回溯出没对上的目标词，用来告诉学生"哪几个词没读到/读错了" */
+  const missing=[];
+  let i=n,j=m;
+  while(i>0&&j>0){
+    if(wordNear(t[i-1],s[j-1])&&dp[i][j]===dp[i-1][j-1]+1){ i--; j--; }
+    else if(dp[i][j]===dp[i-1][j]){ missing.push(t[i-1]); i--; }
+    else j--;                       /* 这一格是识别多出来的词，跳过它 */
+  }
+  while(i>0){ missing.push(t[i-1]); i--; }
+  return { cov:dp[n][m]/n, missing:missing.reverse() };
+}
+/* ================= 跟读评分：节奏（声学） × 内容（识别覆盖率） ================= */
 function paAvg(a){ return a.length?a.reduce((x,y)=>x+y,0)/a.length:0; }
 function paStd(a){ if(a.length<2) return 0; const m=paAvg(a); return Math.sqrt(paAvg(a.map(v=>(v-m)*(v-m)))); }
 function paClamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
@@ -1570,13 +1634,13 @@ const SHADOW_CAP={ok:100,quiet:100,clipped:60,low_snr:35,short:30,none:0};
 function zeroScore(reason,totalSyl){
   return {
     pct:0, gate:0, coverage:0, peaks:0, totalSyl:Math.max(0,totalSyl||0), peakBase:Math.max(0,totalSyl||0),
-    quality:'none', capped:true, zero:true, refEstimated:true,
+    quality:'none', capped:true, zero:true, refEstimated:true, content:null,
     dims:{pauses:0,speed:0,intonation:0,stress:0}, fluency:0,
-    info:{pauseCount:0,rateRatio:0,voicedDur:0},
+    info:{pauseCount:0,rateRatio:0,voicedDur:0,cov:null},
     notes:[(AUDIO_NOTE[reason]||'这次录音不可用')+'，本次只能记 0 分。']
   };
 }
-function scoreShadow(targetText,audioBuf,refVoiced,refPeaks,refEstimated,refPauses,refFcr){
+function scoreShadow(targetText,audioBuf,refVoiced,refPeaks,refEstimated,refPauses,refFcr,content){
   const anno=annotateProsody(targetText);
   const totalSyl=anno.reduce((a,t)=>a+syllableCount(t.raw),0);
   if(!totalSyl) return zeroScore('no_text',0);
@@ -1629,7 +1693,9 @@ function scoreShadow(targetText,audioBuf,refVoiced,refPeaks,refEstimated,refPaus
   const gate=cEff<=1?paClamp(cEff*(2-cEff),0,1):paClamp(2.15-cEff,0.85,1);
 
   const fluency=paClamp(pauses+speed+intonation+stress,0,100);
-  const raw=Math.round(paClamp(fluency*gate,0,100));
+  /* 有内容分：0.7 内容 + 0.3 节奏；识别模型没就绪时只能看节奏 */
+  const base=(content!=null)?(0.7*content.score+0.3*fluency):fluency;
+  const raw=Math.round(paClamp(base*gate,0,100));
   const cap=SHADOW_CAP[feat.quality]||100;
   const pct=Math.min(raw,cap);
 
@@ -1646,23 +1712,33 @@ function scoreShadow(targetText,audioBuf,refVoiced,refPeaks,refEstimated,refPaus
   if(intonation<12) notes.push('语调偏平，注意句子的升降起伏。');
   if(funcContRatio!=null&&funcContRatio>fcrLimit) notes.push('功能词（冠词/介词/助动词）读得太重，要轻而短。');
   if(coverage<0.75) notes.push('音节峰只有参考的 '+Math.round(coverage*100)+'%（'+peaks+'/'+peakBase+'），可能是漏读，也可能是连读吞音或麦克风没收到轻声。');
+  if(content!=null){
+    if(content.cov<0.5) notes.push('识别到的内容和范读差得多（覆盖 '+Math.round(content.cov*100)+'%），可能有整句读错、读漏或读成了别的内容。');
+    else if(content.cov<0.9) notes.push('识别到的内容和范读有出入（覆盖 '+Math.round(content.cov*100)+'%）：'+(content.missing||[]).slice(0,3).join(' / ')+'，注意这些词。');
+    if(content.text) notes.push('识别：'+content.text.slice(0,90));
+  }else if(transcriberState!=='ready'){
+    notes.push('内容核对模型还没准备好，本句只评节奏。');
+  }
   if(pct<raw) notes.push('本次分数受录音质量限制（上限 '+cap+' 分），改善录音后重测会更准。');
-  if(!notes.length) notes.push('停顿、语速、语调、轻重都不错，保持这个状态。');
+  if(!notes.length) notes.push('内容、停顿、语速、语调、轻重都跟得上范读，保持这个状态。');
 
   return {
     pct, gate, coverage, peaks, totalSyl, peakBase,
     quality:feat.quality, capped:pct<raw, zero:false, refEstimated,
+    content:content==null?null:content.score,
     dims:{pauses:Math.round(pauses),speed:Math.round(speed),intonation:Math.round(intonation),stress:Math.round(stress)},
     fluency:Math.round(fluency),
-    info:{pauseCount:feat.pauseCount,rateRatio:+rateRatio.toFixed(2),voicedDur:+feat.voicedDur.toFixed(1)},
+    info:{pauseCount:feat.pauseCount,rateRatio:+rateRatio.toFixed(2),voicedDur:+feat.voicedDur.toFixed(1),cov:content==null?null:+content.cov.toFixed(2)},
     notes
   };
 }
 function describeStats(stats){
   if(!stats) return '';
   if(stats.zero) return '本次 0 分 · '+(stats.notes[0]||'没有可分析的内容');
-  return '流利度 '+stats.fluency+' × 完整度门 '+stats.gate.toFixed(2)+'　｜　音节峰 '+stats.peaks+'/'+stats.peakBase
+  return (stats.content!=null?'内容覆盖 '+Math.round(stats.info.cov*100)+'% · 节奏 '+stats.fluency:'节奏 '+stats.fluency+'（内容未核对）')
+    +'　｜　音节峰 '+stats.peaks+'/'+stats.peakBase
     +' · 停顿 '+stats.info.pauseCount+' 处 · 语速'+(stats.refEstimated?' 无参考':'为参考的 '+Math.round(stats.info.rateRatio*100)+'%')
+    +' · 完整度门 ×'+stats.gate.toFixed(2)
     +(stats.capped?' · 受录音质量限制':'');
 }
 function renderDims(cfg,stats){
@@ -1675,7 +1751,10 @@ function renderDims(cfg,stats){
     ['语调',stats.dims.intonation,20,'#7c3aed'],
     ['轻重对比',stats.dims.stress,25,'#d97706']
   ];
-  el.innerHTML=rows.map(([n,v,m,c])=>`<div class="dim-row"><b>${n}</b><div class="dim-track"><div class="dim-fill" style="width:${paClamp(v/m*100,0,100)}%;background:${c}"></div></div><span class="dim-val">${v}/${m}</span></div>`).join('')
+  el.innerHTML=(stats.content!=null
+      ?`<div class="dim-row"><b>内容覆盖</b><div class="dim-track"><div class="dim-fill" style="width:${paClamp(stats.info.cov*100,0,100)}%;background:#e11d48"></div></div><span class="dim-val">${Math.round(stats.info.cov*100)}%</span></div>`
+      :'')
+    +rows.map(([n,v,m,c])=>`<div class="dim-row"><b>${n}</b><div class="dim-track"><div class="dim-fill" style="width:${paClamp(v/m*100,0,100)}%;background:${c}"></div></div><span class="dim-val">${v}/${m}</span></div>`).join('')
     +`<div class="dim-row"><b>完整度</b><div class="dim-track"><div class="dim-fill" style="width:${paClamp(stats.gate*100,0,100)}%;background:#64748b"></div></div><span class="dim-val">×${stats.gate.toFixed(2)}</span></div>`
     +`<div class="dim-notes ${stats.pct>=85?'ok':''}">${stats.notes.map(n=>'· '+escapeHtml(n)).join('<br>')}</div>`;
 }
@@ -1790,7 +1869,17 @@ async function finishScore(stage,cfg){
       refEstimated=false;
     }
   }
-  const stats=decodeFailed?zeroScore('decode_failed',0):scoreShadow(targetText,audioBuf,refVoiced,refPeaks,refEstimated,refPauses,refFcr);
+  /* 内容核对：识别模型就绪时把学生录音转成文字，和范读文本比覆盖率 */
+  let content=null;
+  if(audioBuf&&transcriberState==='ready'){
+    try{
+      setRecStatus(cfg.status,'正在核对读的内容…',true);
+      const text=await transcribeAudioBuffer(audioBuf,(m)=>{ if(m) setRecStatus(cfg.status,m,true); });
+      const res=contentCoverage(targetText,text);
+      if(res) content={ cov:res.cov, score:Math.round(res.cov*res.cov*100), missing:res.missing, text };
+    }catch(e){ content=null; }
+  }
+  const stats=decodeFailed?zeroScore('decode_failed',0):scoreShadow(targetText,audioBuf,refVoiced,refPeaks,refEstimated,refPauses,refFcr,content);
   const pctEl=document.getElementById(cfg.pct);
   pctEl.classList.remove('score-good','score-mid','score-bad','flat');
   const heard=document.getElementById(cfg.heard);
