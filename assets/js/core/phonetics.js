@@ -37,15 +37,33 @@ function gunzipText(b64){
   if(typeof DecompressionStream!=='function') return Promise.reject(new Error('浏览器不支持解压'));
   return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
 }
+/* 发音词典有 245KB，只在真的要用时才加载：只练听写的学生不必付这份流量。
+   词典文件是普通脚本（不是模块），插入 <script> 后它自己往全局挂 G2P_BLOB。 */
+let g2pDataPromise=null;
+function loadG2PData(){
+  if(g2pDataPromise) return g2pDataPromise;
+  g2pDataPromise=new Promise((resolve,reject)=>{
+    if(typeof G2P_BLOB!=='undefined') return resolve();
+    const s=document.createElement('script');
+    s.src='assets/js/data/cmudict.js';
+    s.onload=()=>resolve();
+    s.onerror=()=>{ g2pDataPromise=null; reject(new Error('发音词典加载失败')); };
+    document.head.appendChild(s);
+  });
+  return g2pDataPromise;
+}
 async function getG2P(){
   if(g2pTable) return g2pTable;
   if(g2pPromise) return g2pPromise;
   g2pPromise=(async()=>{
+    await loadG2PData();
     const txt=await gunzipText(G2P_BLOB);
     const m=new Map();
     txt.split('\n').forEach(line=>{ const i=line.indexOf('|'); if(i<0) return; m.set(line.slice(0,i),line.slice(i+1).split(' ')); });
     g2pTable=m; return m;
   })();
+  /* 失败（词典没下载下来等）就允许下次重试；此时评分会退化成只评节奏 */
+  g2pPromise.catch(()=>{ g2pPromise=null; });
   return g2pPromise;
 }
 /* 文本 -> 音素序列；词典里没有的词跳过（不影响其它词） */

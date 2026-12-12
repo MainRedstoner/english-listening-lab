@@ -70,7 +70,7 @@ assets/
     practice.css           练习页：播放器、挖空、跟读、评分
     prep.css               备课页：备课表单、裁剪工作台、练习列表
   js/
-    data/cmudict.js        发音词典（gzip+base64，约 245KB）
+    data/cmudict.js        发音词典（gzip+base64，约 245KB，第一次核对发音时才按需加载）
     core/                  两页共用的逻辑
       storage.js           本地存储（IndexedDB → localStorage → 内存）
       samples.js           内置示例练习
