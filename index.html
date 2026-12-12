@@ -224,7 +224,7 @@
 
       <div class="card">
         <h2>② 跟读练习</h2>
-        <p class="sub">学生先在模仿阶段看韵律标注逐句跟读，再在朗读阶段直接对照原音视频朗读（不显示文本）。评分是教学辅助：<b>内容匹配 75%</b>（把你的录音和范读做声音轨迹比对）+ <b>节奏 25%</b>（停顿 / 语速 / 语调 / 轻重），再乘完整度门。<b>不逐音素判对错</b>，但读错内容、乱读、一词一顿都会明显掉分。</p>
+        <p class="sub">学生先在模仿阶段看韵律标注逐句跟读，再在朗读阶段直接对照原音视频朗读（不显示文本）。评分是教学辅助：流利度 100（停顿与意群 / 语速 / 语调 / 轻重对比）× 完整度门。<b>不判断发音与音素是否正确</b>，不能当作考试估分。</p>
         <label>练习标题</label>
         <input type="text" id="sTitle" placeholder="例如：自我介绍跟读">
         <label>视频或音频文件（可选）</label>
@@ -329,7 +329,7 @@
           </div>
           <div id="imitateScript" class="script"></div>
           <div class="legend">
-            <b>跟读评分（教学辅助）：</b>内容匹配 75%（你的录音和范读做声音轨迹比对）+ 节奏 25%（停顿 / 语速 / 语调 / 轻重，各 25 分）。<b>不逐音素判对错</b>，但说错内容、乱读、一词一顿都会明显掉分；每一项单独显示，掉分时先看是哪一项。<br>
+            <b>跟读评分（教学辅助，非考试标准）：</b>流利度 100（停顿与意群 30 / 语速 25 / 语调 20 / 轻重对比 25）× 完整度门（按检测到的音节数估覆盖率）。<b>不判断发音与音素是否正确</b>，请对照范读回听。<br>
             <b>总分着色：</b><span style="color:var(--ok)">■ 绿</span> ≥85　<span style="color:var(--half)">■ 蓝</span> 70–84　<span style="color:var(--bad)">■ 红</span> ≤69<br>
             <b>韵律标记：</b>词后「重 / 弱」= 重读或弱读　<span class="link liaison">⌣</span> 连读　<span class="link plosive">┐</span> 不完全爆破　<span style="color:var(--muted)">（按拼写自动标注，是朗读提示，不是对你朗读的检测）</span>
           </div>
@@ -1435,110 +1435,6 @@ function paAvg(a){ return a.length?a.reduce((x,y)=>x+y,0)/a.length:0; }
 function paStd(a){ if(a.length<2) return 0; const m=paAvg(a); return Math.sqrt(paAvg(a.map(v=>(v-m)*(v-m)))); }
 function paClamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
 
-/* ================= MFCC + DTW：比"声音轨迹"而不是统计量 =================
-   语速/停顿/能量这些统计量分不出"读对了"和"乱读"——把一句音频打乱顺序，
-   统计量几乎不变。这里把 MFCC 序列和范读做 DTW 对齐，顺序和音色都参与比较：
-   实测同一句换音色约 0.13~0.20、读慢 25% 约 3.3~3.9、读成别的句子 5.8~12.1。 */
-function fftInPlace(re,im){
-  const n=re.length;
-  for(let i=1,j=0;i<n;i++){
-    let bit=n>>1;
-    for(;j&bit;bit>>=1) j^=bit;
-    j^=bit;
-    if(i<j){ let t=re[i]; re[i]=re[j]; re[j]=t; t=im[i]; im[i]=im[j]; im[j]=t; }
-  }
-  for(let len=2;len<=n;len<<=1){
-    const ang=-2*Math.PI/len, wr=Math.cos(ang), wi=Math.sin(ang);
-    for(let i=0;i<n;i+=len){
-      let cr=1,ci=0;
-      for(let k=0;k<len/2;k++){
-        const ur=re[i+k],ui=im[i+k],xr=re[i+k+len/2],xi=im[i+k+len/2];
-        const vr=xr*cr-xi*ci, vi=xr*ci+xi*cr;
-        re[i+k]=ur+vr; im[i+k]=ui+vi;
-        re[i+k+len/2]=ur-vr; im[i+k+len/2]=ui-vi;
-        const ncr=cr*wr-ci*wi; ci=cr*wi+ci*wr; cr=ncr;
-      }
-    }
-  }
-}
-function bufferToMono(audioBuf){
-  if(!audioBuf||!audioBuf.length) return null;
-  const ch=audioBuf.numberOfChannels||1, out=new Float32Array(audioBuf.length);
-  for(let c=0;c<ch;c++){ const d=audioBuf.getChannelData(c); for(let i=0;i<d.length;i++) out[i]+=d[i]/ch; }
-  return out;
-}
-const MFCC_N=512, MFCC_MEL=26, MFCC_DIM=13;
-function mfccFrames(samples,sr){
-  if(!samples||!sr) return [];
-  const N=MFCC_N, win=Math.max(32,Math.round(sr*0.025)), hop=Math.max(1,Math.round(sr*0.010));
-  if(samples.length<win*4) return [];
-  const w=new Float32Array(win);
-  for(let i=0;i<win;i++) w[i]=0.54-0.46*Math.cos(2*Math.PI*i/(win-1));
-  const h2m=h=>2595*Math.log10(1+h/700), m2h=m=>700*(Math.pow(10,m/2595)-1);
-  const fmin=20, fmax=Math.min(8000,sr/2);
-  const mels=[];
-  for(let i=0;i<MFCC_MEL+2;i++) mels.push(m2h(h2m(fmin)+(h2m(fmax)-h2m(fmin))*i/(MFCC_MEL+1)));
-  const bins=mels.map(h=>Math.max(0,Math.min(N/2,Math.floor((N+1)*h/sr))));
-  const filt=[];                       // 预计算 mel 滤波器，避免每帧重复算权重
-  for(let m=0;m<MFCC_MEL;m++){
-    const s=bins[m], c=Math.max(bins[m]+1,bins[m+1]), e=Math.max(c,bins[m+2]);
-    const ws=[];
-    for(let k=s;k<e;k++) ws.push(k<=c?(k-s)/Math.max(1,c-s):(e-k)/Math.max(1,e-c));
-    filt.push({start:s, ws});
-  }
-  const cosT=[];
-  for(let q=0;q<MFCC_DIM;q++){
-    const row=new Float32Array(MFCC_MEL);
-    for(let m=0;m<MFCC_MEL;m++) row[m]=Math.cos(Math.PI*q*(m+0.5)/MFCC_MEL);
-    cosT.push(row);
-  }
-  const re=new Float32Array(N), im=new Float32Array(N), pw=new Float32Array(N/2+1);
-  const frames=[];
-  for(let s=0;s+win<=samples.length;s+=hop){
-    re.fill(0); im.fill(0);
-    for(let i=0;i<win;i++) re[i]=samples[s+i]*w[i];
-    fftInPlace(re,im);
-    for(let i=0;i<=N/2;i++) pw[i]=re[i]*re[i]+im[i]*im[i];
-    const c=new Float32Array(MFCC_DIM);
-    for(let q=0;q<MFCC_DIM;q++){
-      let sum=0;
-      for(let m=0;m<MFCC_MEL;m++){
-        const f=filt[m]; let e=0;
-        for(let k=0;k<f.ws.length;k++) e+=pw[f.start+k]*f.ws[k];
-        sum+=Math.log(Math.max(e,1e-10))*cosT[q][m];
-      }
-      c[q]=sum;
-    }
-    frames.push(c);
-  }
-  if(!frames.length) return [];
-  /* 倒谱均值归一化：抹掉话机/音色造成的整体偏移，只留相对轨迹 */
-  const mean=new Float32Array(MFCC_DIM);
-  frames.forEach(c=>{ for(let q=0;q<MFCC_DIM;q++) mean[q]+=c[q]; });
-  for(let q=0;q<MFCC_DIM;q++) mean[q]/=frames.length;
-  frames.forEach(c=>{ for(let q=0;q<MFCC_DIM;q++) c[q]-=mean[q]; });
-  return frames;
-}
-function dtwDist(A,B){
-  const n=A.length, m=B.length;
-  if(!n||!m) return null;
-  const frameDist=(a,b)=>{ let s=0; for(let q=0;q<a.length;q++){ const d=a[q]-b[q]; s+=d*d; } return Math.sqrt(s/a.length); };
-  const band=Math.max(20,Math.floor(Math.max(n,m)*0.25));
-  let prev=new Float64Array(m+1).fill(Infinity), cur=new Float64Array(m+1).fill(Infinity);
-  prev[0]=0;
-  for(let i=1;i<=n;i++){
-    cur.fill(Infinity);
-    const jc=Math.round(i*m/n);
-    const lo=Math.max(1,jc-band), hi=Math.min(m,jc+band);
-    for(let j=lo;j<=hi;j++) cur[j]=frameDist(A[i-1],B[j-1])+Math.min(prev[j],cur[j-1],prev[j-1]);
-    const t=prev; prev=cur; cur=t;
-  }
-  return prev[m]/(n+m);
-}
-/* 距离 -> 0..1 相似度：2.5 以内不扣（换人、换麦、略快略慢），7.0 以上算完全不像。
-   实测：同句换音色 0.13~0.20、读成别的句子 5.8~12.1、一词一顿 25~31。 */
-function contentSimilarity(d){ return d==null?null:paClamp(1-(d-2.5)/4.5,0,1); }
-
 /* 录音质量提示：任何情况都会出分，质量差只是压低上限 */
 const AUDIO_NOTE={
   no_audio:'没有录到音频',
@@ -1674,13 +1570,13 @@ const SHADOW_CAP={ok:100,quiet:100,clipped:60,low_snr:35,short:30,none:0};
 function zeroScore(reason,totalSyl){
   return {
     pct:0, gate:0, coverage:0, peaks:0, totalSyl:Math.max(0,totalSyl||0), peakBase:Math.max(0,totalSyl||0),
-    quality:'none', capped:true, zero:true, refEstimated:true, content:null,
+    quality:'none', capped:true, zero:true, refEstimated:true,
     dims:{pauses:0,speed:0,intonation:0,stress:0}, fluency:0,
-    info:{pauseCount:0,rateRatio:0,voicedDur:0,dtw:null},
+    info:{pauseCount:0,rateRatio:0,voicedDur:0},
     notes:[(AUDIO_NOTE[reason]||'这次录音不可用')+'，本次只能记 0 分。']
   };
 }
-function scoreShadow(targetText,audioBuf,refVoiced,refPeaks,refEstimated,refPauses,refFcr,refMfcc){
+function scoreShadow(targetText,audioBuf,refVoiced,refPeaks,refEstimated,refPauses,refFcr){
   const anno=annotateProsody(targetText);
   const totalSyl=anno.reduce((a,t)=>a+syllableCount(t.raw),0);
   if(!totalSyl) return zeroScore('no_text',0);
@@ -1690,20 +1586,20 @@ function scoreShadow(targetText,audioBuf,refVoiced,refPeaks,refEstimated,refPaus
      所以"和原音同速、同样读满"就是 1.0，不用猜素材特性。 */
   const rateRatio=refEstimated?1:feat.voicedDur/Math.max(0.3,refVoiced);
 
-  /* 停顿与意群 25：允许次数取三者最大——至少 2 次（学生要换气）、
+  /* 停顿与意群 30：允许次数取三者最大——至少 2 次（学生要换气）、
      每 10 个音节 1 次（正常意群节奏）、范读次数 +1。范读一口气读完不代表学生不能停。 */
   const pauseBase=(!refEstimated&&refPauses!=null)?refPauses:Math.ceil(totalSyl/10);
   const expectPause=Math.max(2,Math.ceil(totalSyl/10),pauseBase+1);
-  const pauses=feat.pauseCount<=expectPause?25
-    :25*(0.4+0.6*paClamp(1-(feat.pauseCount-expectPause)/Math.max(2,totalSyl*0.15),0,1));
+  const pauses=feat.pauseCount<=expectPause?30
+    :30*(0.4+0.6*paClamp(1-(feat.pauseCount-expectPause)/Math.max(2,totalSyl*0.15),0,1));
 
   /* 语速 25：只比发声时长，停顿交给上一项，避免同一个毛病扣两次。
      没有可信的参考时长时按中性计（60%），别把估算误差当成"读太快/太慢"。 */
   const speed=refEstimated?15
     :25*(0.4+0.6*paClamp(1-Math.abs(Math.log(paClamp(rateRatio,0.25,4)))/1.0,0,1));
 
-  /* 语调 25 */
-  const intonation=25*(0.4+0.6*paClamp((feat.envCv-0.06)/0.4,0,1));
+  /* 语调 20 */
+  const intonation=20*(0.4+0.6*paClamp((feat.envCv-0.06)/0.4,0,1));
 
   /* 轻重对比 25：句子重音看整体强弱变化；功能词相对响度只能当弱约束
      （等分切片没有强制对齐，实测范读的 fe/ce 落在 0.84~1.18，区分度有限） */
@@ -1733,20 +1629,7 @@ function scoreShadow(targetText,audioBuf,refVoiced,refPeaks,refEstimated,refPaus
   const gate=cEff<=1?paClamp(cEff*(2-cEff),0,1):paClamp(2.15-cEff,0.85,1);
 
   const fluency=paClamp(pauses+speed+intonation+stress,0,100);
-
-  /* 内容匹配（权重 70%）：把学生的 MFCC 轨迹和范读对齐，乱的读音对不上 */
-  let contentSim=null, dtwD=null;
-  if(!refEstimated&&refMfcc&&refMfcc.length){
-    const samples=bufferToMono(audioBuf);
-    const sf=samples?mfccFrames(samples,audioBuf.sampleRate):[];
-    if(sf.length>3){
-      dtwD=dtwDist(refMfcc,sf);
-      contentSim=contentSimilarity(dtwD);
-    }
-  }
-  /* 有内容分：0.75 内容 + 0.25 节奏；没有原音参考时只能看节奏 */
-  const base=contentSim==null?fluency:(0.75*contentSim*100+0.25*fluency);
-  const raw=Math.round(paClamp(base*gate,0,100));
+  const raw=Math.round(paClamp(fluency*gate,0,100));
   const cap=SHADOW_CAP[feat.quality]||100;
   const pct=Math.min(raw,cap);
 
@@ -1760,35 +1643,26 @@ function scoreShadow(targetText,audioBuf,refVoiced,refPeaks,refEstimated,refPaus
     if(rateRatio>1.7) notes.push('语速明显慢于参考，试着跟上节奏。');
     else if(rateRatio<0.6) notes.push('语速明显快于参考，放慢并读清楚每个音。');
   }
-  if(intonation<15) notes.push('语调偏平，注意句子的升降起伏。');
+  if(intonation<12) notes.push('语调偏平，注意句子的升降起伏。');
   if(funcContRatio!=null&&funcContRatio>fcrLimit) notes.push('功能词（冠词/介词/助动词）读得太重，要轻而短。');
-  if(contentSim!=null){
-    if(contentSim<0.25) notes.push('和范读的声音轨迹差得比较多（' + Math.round(contentSim*100) + '% 相似），可能有词读错、读漏或词序不对，对照范读再听一遍。');
-    else if(contentSim<0.55) notes.push('有些地方和范读对不上（' + Math.round(contentSim*100) + '% 相似），跟读时尽量把每个词读完整。');
-  }
   if(coverage<0.75) notes.push('音节峰只有参考的 '+Math.round(coverage*100)+'%（'+peaks+'/'+peakBase+'），可能是漏读，也可能是连读吞音或麦克风没收到轻声。');
   if(pct<raw) notes.push('本次分数受录音质量限制（上限 '+cap+' 分），改善录音后重测会更准。');
-  if(!notes.length) notes.push('内容、停顿、语速、语调、轻重都跟得上范读，保持这个状态。');
+  if(!notes.length) notes.push('停顿、语速、语调、轻重都不错，保持这个状态。');
 
   return {
     pct, gate, coverage, peaks, totalSyl, peakBase,
     quality:feat.quality, capped:pct<raw, zero:false, refEstimated,
-    content:contentSim==null?null:Math.round(contentSim*100),
     dims:{pauses:Math.round(pauses),speed:Math.round(speed),intonation:Math.round(intonation),stress:Math.round(stress)},
     fluency:Math.round(fluency),
-    info:{pauseCount:feat.pauseCount,rateRatio:+rateRatio.toFixed(2),voicedDur:+feat.voicedDur.toFixed(1),dtw:dtwD==null?null:+dtwD.toFixed(2)},
+    info:{pauseCount:feat.pauseCount,rateRatio:+rateRatio.toFixed(2),voicedDur:+feat.voicedDur.toFixed(1)},
     notes
   };
 }
 function describeStats(stats){
   if(!stats) return '';
   if(stats.zero) return '本次 0 分 · '+(stats.notes[0]||'没有可分析的内容');
-  const head=stats.content!=null
-    ?'内容匹配 '+stats.content+'（轨迹距离 '+stats.info.dtw+'）· 节奏 '+stats.fluency
-    :'节奏 '+stats.fluency+'（无原音参考，不评内容匹配）';
-  return head+'　｜　音节峰 '+stats.peaks+'/'+stats.peakBase
+  return '流利度 '+stats.fluency+' × 完整度门 '+stats.gate.toFixed(2)+'　｜　音节峰 '+stats.peaks+'/'+stats.peakBase
     +' · 停顿 '+stats.info.pauseCount+' 处 · 语速'+(stats.refEstimated?' 无参考':'为参考的 '+Math.round(stats.info.rateRatio*100)+'%')
-    +' · 完整度门 ×'+stats.gate.toFixed(2)
     +(stats.capped?' · 受录音质量限制':'');
 }
 function renderDims(cfg,stats){
@@ -1796,15 +1670,12 @@ function renderDims(cfg,stats){
   if(!el) return;
   if(!stats){ el.innerHTML=''; return; }
   const rows=[
-    ['停顿与意群',stats.dims.pauses,25,'--primary'],
+    ['停顿与意群',stats.dims.pauses,30,'--primary'],
     ['语速',stats.dims.speed,25,'#0d9488'],
-    ['语调',stats.dims.intonation,25,'#7c3aed'],
+    ['语调',stats.dims.intonation,20,'#7c3aed'],
     ['轻重对比',stats.dims.stress,25,'#d97706']
   ];
-  el.innerHTML=(stats.content!=null
-      ?`<div class="dim-row"><b>内容匹配</b><div class="dim-track"><div class="dim-fill" style="width:${paClamp(stats.content,0,100)}%;background:#e11d48"></div></div><span class="dim-val">${stats.content}/100</span></div>`
-      :'')
-    +rows.map(([n,v,m,c])=>`<div class="dim-row"><b>${n}</b><div class="dim-track"><div class="dim-fill" style="width:${paClamp(v/m*100,0,100)}%;background:${c}"></div></div><span class="dim-val">${v}/${m}</span></div>`).join('')
+  el.innerHTML=rows.map(([n,v,m,c])=>`<div class="dim-row"><b>${n}</b><div class="dim-track"><div class="dim-fill" style="width:${paClamp(v/m*100,0,100)}%;background:${c}"></div></div><span class="dim-val">${v}/${m}</span></div>`).join('')
     +`<div class="dim-row"><b>完整度</b><div class="dim-track"><div class="dim-fill" style="width:${paClamp(stats.gate*100,0,100)}%;background:#64748b"></div></div><span class="dim-val">×${stats.gate.toFixed(2)}</span></div>`
     +`<div class="dim-notes ${stats.pct>=85?'ok':''}">${stats.notes.map(n=>'· '+escapeHtml(n)).join('<br>')}</div>`;
 }
@@ -1837,13 +1708,11 @@ async function getRefAnalysis(item){
           let buf=null;
           try{ buf=await ctx.decodeAudioData(ab); }finally{ try{ ctx.close(); }catch(e){} }
           const feat=buf?analyzeVoiceFeatures(buf):null;
-          const refSamples=buf?bufferToMono(buf):null;
-          const refSr=buf?buf.sampleRate:0;
           buf=null;
           if(feat&&feat.ok){
             const {rms,voiced,first,last}=feat.profileSrc, fs=feat.frameSec;
             const stored=Array.isArray(item.segments)?item.segments:[];
-            const segDur=[], segPeaks=[], segPauses=[], segFcr=[], segMfcc=[];
+            const segDur=[], segPeaks=[], segPauses=[], segFcr=[];
             const refSents=(item.sentences&&item.sentences.length)?item.sentences
               :String(item.content||'').split('\n').map(x=>x.trim()).filter(Boolean);
             stored.forEach((s,si)=>{
@@ -1878,19 +1747,12 @@ async function getRefAnalysis(item){
                 }
               }
               segFcr.push(fcr);
-              /* 该句的 MFCC 轨迹，作为"声音内容"的比对模板 */
-              if(refSamples){
-                const a=Math.max(0,Math.floor(s.start*refSr)), b=Math.min(refSamples.length,Math.floor(s.end*refSr));
-                segMfcc.push(b-a>refSr*0.2?mfccFrames(refSamples.subarray(a,b),refSr):[]);
-              }else segMfcc.push([]);
             });
             const whole=voiced.slice(first,last+1).filter(Boolean).length*fs;
             const total=stored.length?segDur.reduce((a,b)=>a+b,0):whole;
             const totalPeaks=stored.length?segPeaks.reduce((a,b)=>a+b,0):countSyllablePeaks(feat);
             const totalPauses=stored.length?segPauses.reduce((a,b)=>a+b,0):feat.pauseCount;
-            const totalMfcc=[].concat.apply([],segMfcc);
-            out={frameSec:fs, segDur, segPeaks, segPauses, segFcr, segMfcc, totalMfcc,
-                 total:+total.toFixed(2), totalPeaks, totalPauses};
+            out={frameSec:fs, segDur, segPeaks, segPauses, segFcr, total:+total.toFixed(2), totalPeaks, totalPauses};
           }
         }
       }
@@ -1902,7 +1764,7 @@ async function getRefAnalysis(item){
 async function finishScore(stage,cfg){
   const targetText=stage==='imitate'?(shadowSents[shadowIdx]||''):(currentShadowing?currentShadowing.content:'');
   setRecStatus(cfg.status,'正在分析语音…',true);
-  let audioBuf=null,refVoiced=0,refPeaks=0,refPauses=null,refFcr=null,refMfcc=null,refEstimated=true,decodeFailed=false;
+  let audioBuf=null,refVoiced=0,refPeaks=0,refPauses=null,refFcr=null,refEstimated=true,decodeFailed=false;
   try{
     if(recordingBlob) audioBuf=await decodeAudioFile(recordingBlob);
   }catch(e){ decodeFailed=true; }
@@ -1917,20 +1779,18 @@ async function finishScore(stage,cfg){
           refVoiced=v; refPeaks=ra.segPeaks[shadowIdx]||0;
           refPauses=ra.segPauses?ra.segPauses[shadowIdx]:null;
           refFcr=ra.segFcr?ra.segFcr[shadowIdx]:null;
-          refMfcc=ra.segMfcc?ra.segMfcc[shadowIdx]:null;
           refEstimated=false;
         }
       }
     }else if(ra.total>0.3){
       refVoiced=ra.total; refPeaks=ra.totalPeaks||0;
       refPauses=ra.totalPauses;
-      refMfcc=ra.totalMfcc&&ra.totalMfcc.length?ra.totalMfcc:null;
       const fcrs=(ra.segFcr||[]).filter(x=>x!=null&&x>0);
       refFcr=fcrs.length?fcrs.reduce((a,b)=>a+b,0)/fcrs.length:null;
       refEstimated=false;
     }
   }
-  const stats=decodeFailed?zeroScore('decode_failed',0):scoreShadow(targetText,audioBuf,refVoiced,refPeaks,refEstimated,refPauses,refFcr,refMfcc);
+  const stats=decodeFailed?zeroScore('decode_failed',0):scoreShadow(targetText,audioBuf,refVoiced,refPeaks,refEstimated,refPauses,refFcr);
   const pctEl=document.getElementById(cfg.pct);
   pctEl.classList.remove('score-good','score-mid','score-bad','flat');
   const heard=document.getElementById(cfg.heard);
