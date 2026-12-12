@@ -83,6 +83,12 @@ code{background:#f3f4f6;padding:1px 5px;border-radius:5px;color:#b91c1c;font-siz
 .btn-blue{background:#eff6ff;color:var(--half)}
 .btn-blue:hover{background:var(--halfbg)}
 .btn-danger{background:#fee2e2;color:#b91c1c;padding:6px 12px;font-size:12.5px}
+/* 实心红：破坏性操作（重做整篇） */
+.btn-red{background:var(--bad);color:#fff}
+.btn-red:hover{background:#b91c1c}
+/* 浅红：较轻的破坏性操作（清空本句） */
+.btn-danger-soft{background:var(--badbg);color:#b91c1c}
+.btn-danger-soft:hover{background:#fecaca}
 .btn-sm{padding:7px 12px;font-size:12.5px}
 .btn:disabled{opacity:.5;cursor:not-allowed}
 /* 少数按钮是 <a>，例如备课页列表里的「预览」 */

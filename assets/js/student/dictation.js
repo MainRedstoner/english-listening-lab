@@ -37,6 +37,21 @@ function renderDictSentence(){
 }
 function saveBlankInput(el){ dictAnswers[dictIdx][+el.dataset.k]=el.value; }
 
+/* 清空本句：只清当前这一句的填空和检查结果，其它句不动 */
+function clearSentence(){
+  if(!dictLines.length) return;
+  const blanks=[...document.querySelectorAll('#dArea .blank')];
+  if(!blanks.length) return;
+  const touched=blanks.some(b=>String(b.value||'').trim())||!!dictResults[dictIdx];
+  if(!touched) return;
+  blanks.forEach(b=>{ b.value=''; b.classList.remove('correct','wrong'); });
+  dictAnswers[dictIdx]=[];
+  dictResults[dictIdx]=null;
+  const sc=document.getElementById('dScore'); sc.className='score'; sc.textContent='';
+  clearBlankDiff();
+  if(isJumpListOpen()) renderJumpList();
+}
+
 /* 重做 = 从头再来，会清空这一篇已填的答案和检查结果，先警告一句 */
 function redoDictation(){
   if(!currentDictation||!dictLines.length) return;

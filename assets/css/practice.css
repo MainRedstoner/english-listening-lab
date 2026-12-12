@@ -35,6 +35,9 @@ header .bar-actions .btn:hover{background:#eef2ff}
 .tip code{background:#fff;color:#b91c1c}
 .tip.ok{color:var(--ok);background:var(--okbg);border-color:#bbf7d0}
 
+/* ---------- 动作行：左边「检查/显示答案」，右边「重做/清空本句」 ---------- */
+.row-end{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+
 /* ---------- 选择练习：靠左、定宽，不铺满中间 ---------- */
 .picker{display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;justify-content:flex-start}
 .picker>div{flex:0 0 auto;width:320px;max-width:100%}
