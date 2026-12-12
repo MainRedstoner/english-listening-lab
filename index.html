@@ -1468,11 +1468,16 @@ function lev(a,b){
 function contentWords(s){
   return (String(s||'').toLowerCase().match(/[a-z']+/g)||[]).filter(w=>w.replace(/'/g,'').length>1);
 }
+/* 只容忍"同一个词的形态变化"（复数、过去式、-ing），不放过换了音的词：
+   painting / panting 这种只差一个字母、但元音不同的，必须算没读对。 */
 function wordNear(a,b){
   const x=a.replace(/'/g,''), y=b.replace(/'/g,'');
   if(x===y) return true;
-  if(x.length<4||y.length<4) return false;
-  return Math.abs(x.length-y.length)<=1&&lev(x,y)<=1;
+  if(x.length===y.length) return false;
+  const [s,l]=x.length<y.length?[x,y]:[y,x];
+  const suf=l.slice(s.length);
+  if(!/^(s|es|ed|d|ing|er|est|ly|n)$/.test(suf)) return false;
+  return l.slice(0,s.length)===s;
 }
 function contentCoverage(target,transcript){
   const t=contentWords(target).filter(w=>!/^\d+$/.test(w));
@@ -1651,11 +1656,12 @@ function scoreShadow(targetText,audioBuf,refVoiced,refPeaks,refEstimated,refPaus
   const rateRatio=refEstimated?1:feat.voicedDur/Math.max(0.3,refVoiced);
 
   /* 停顿与意群 30：允许次数取三者最大——至少 2 次（学生要换气）、
-     每 10 个音节 1 次（正常意群节奏）、范读次数 +1。范读一口气读完不代表学生不能停。 */
+     每 10 个音节 1 次（正常意群节奏）、范读次数 +1。范读一口气读完不代表学生不能停。
+     超出后线性扣到 0，另外还会触发下面的停顿门。 */
   const pauseBase=(!refEstimated&&refPauses!=null)?refPauses:Math.ceil(totalSyl/10);
-  const expectPause=Math.max(2,Math.ceil(totalSyl/10),pauseBase+1);
-  const pauses=feat.pauseCount<=expectPause?30
-    :30*(0.4+0.6*paClamp(1-(feat.pauseCount-expectPause)/Math.max(2,totalSyl*0.15),0,1));
+  const expectPause=Math.max(2,Math.ceil(totalSyl/10),pauseBase);
+  const pauseOver=Math.max(0,feat.pauseCount-expectPause);
+  const pauses=pauseOver<=0?30:30*paClamp(1-pauseOver/Math.max(1,expectPause),0,1);
 
   /* 语速 25：只比发声时长，停顿交给上一项，避免同一个毛病扣两次。
      没有可信的参考时长时按中性计（60%），别把估算误差当成"读太快/太慢"。 */
@@ -1693,9 +1699,13 @@ function scoreShadow(targetText,audioBuf,refVoiced,refPeaks,refEstimated,refPaus
   const gate=cEff<=1?paClamp(cEff*(2-cEff),0,1):paClamp(2.15-cEff,0.85,1);
 
   const fluency=paClamp(pauses+speed+intonation+stress,0,100);
-  /* 有内容分：0.7 内容 + 0.3 节奏；识别模型没就绪时只能看节奏 */
-  const base=(content!=null)?(0.7*content.score+0.3*fluency):fluency;
-  const raw=Math.round(paClamp(base*gate,0,100));
+  /* 有内容分：0.6 内容 + 0.4 节奏；识别模型没就绪时只能看节奏 */
+  const base=(content!=null)?(0.6*content.score+0.4*fluency):fluency;
+  /* 停顿门：允许次数 1.5 倍以内不额外罚，超过后按比例压，最低 0.7。
+     这样"多停一两次"只影响停顿那一项的 30 分，"一卡一卡"才会明显掉档。 */
+  const pauseRatio=feat.pauseCount/Math.max(1,expectPause);
+  const pauseGate=pauseRatio<=1.5?1:paClamp(1.5/pauseRatio,0.7,1);
+  const raw=Math.round(paClamp(base*gate*pauseGate,0,100));
   const cap=SHADOW_CAP[feat.quality]||100;
   const pct=Math.min(raw,cap);
 
