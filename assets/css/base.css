@@ -33,11 +33,23 @@ header .wrap{display:flex;align-items:center;justify-content:space-between;gap:1
 }
 .brand{display:flex;align-items:center;gap:12px}
 .brand .logo{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:24px}
-.brand h1{margin:0;font-size:21px;letter-spacing:.5px}
+/* 标题这一行：标题 + 旁边的入口链接（不换行，窄了就把整体缩小，见下面的媒体查询） */
+.brand-line{display:flex;align-items:center;gap:10px;flex-wrap:nowrap}
+.brand h1{margin:0;font-size:21px;letter-spacing:.5px;white-space:nowrap}
 .brand p{margin:0;font-size:13px;opacity:.85}
 /* 备课页 <-> 练习页 互跳 */
 .navlink{display:inline-block;background:rgba(255,255,255,.16);color:#fff;text-decoration:none;padding:9px 18px;border-radius:11px;font-size:14px;font-weight:600;transition:.2s}
 .navlink:hover{background:rgba(255,255,255,.3)}
+/* 贴在标题旁边的那个小一号 */
+.brand-line .navlink{padding:5px 11px;border-radius:9px;font-size:12.5px;white-space:nowrap}
+/* 中等宽度：标题整行收一点，好让「标题 + 备课入口」跟居中的切换键并排 */
+@media(min-width:821px) and (max-width:1099px){
+  .brand .logo{width:38px;height:38px;border-radius:10px;font-size:21px}
+  .brand h1{font-size:18px}
+  .brand p{display:none}
+  .brand-line{gap:8px}
+  .brand-line .navlink{padding:4px 9px;font-size:12px}
+}
 
 /* ---------- 卡片 ---------- */
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px;margin-top:22px}

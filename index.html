@@ -14,8 +14,11 @@
   <div class="wrap">
     <div class="brand">
       <div class="logo">🎧</div>
-      <div>
-        <h1>英语听说训练营</h1>
+      <div class="brand-body">
+        <div class="brand-line">
+          <h1>英语听说训练营</h1>
+          <a class="navlink" href="teacher.html">👩‍🏫 老师备课</a>
+        </div>
         <p>高中英语 · 听写 &amp; 跟读练习</p>
       </div>
     </div>
@@ -26,7 +29,6 @@
     <div class="bar-actions">
       <button class="btn btn-sm" onclick="document.getElementById('importFile').click()">📥 导入练习包</button>
       <input type="file" id="importFile" accept=".json,application/json" class="hidden" onchange="importPackage(this)">
-      <a class="navlink" href="teacher.html">👩‍🏫 老师备课</a>
     </div>
   </div>
 </header>

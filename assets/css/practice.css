@@ -4,7 +4,14 @@
    ------------------------------------------------------------------ */
 
 /* ---------- 页头（紫色区域）里的听写/跟读切换与导入练习包 ---------- */
-header .tabs{display:flex;gap:4px;padding:4px;border-radius:13px;background:rgba(255,255,255,.16);margin:0 auto}
+/* 宽屏三栏：左边品牌（标题旁挂备课入口）｜ 中间切换 ｜ 右边导入 */
+@media(min-width:821px){
+  header .wrap{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+  header .brand{justify-self:start}
+  header .tabs{justify-self:center}
+  header .bar-actions{justify-self:end}
+}
+header .tabs{display:flex;gap:4px;padding:4px;border-radius:13px;background:rgba(255,255,255,.16)}
 header .tabs button{border:0;background:transparent;color:#fff;padding:8px 16px;border-radius:10px;
   font-size:14px;font-weight:600;cursor:pointer;transition:.18s;font-family:inherit;white-space:nowrap}
 header .tabs button:hover{background:rgba(255,255,255,.18)}
@@ -13,12 +20,13 @@ header .bar-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;just
 header .bar-actions .btn{background:#fff;color:var(--primary-d);box-shadow:0 3px 10px rgba(17,24,39,.16);
   padding:9px 16px;font-size:13.5px}
 header .bar-actions .btn:hover{background:#eef2ff}
-/* 窄屏：品牌一行 → 切换一行 → 导入/备课一行 */
+/* 窄屏：品牌（含备课入口）一行 → 切换一行 → 导入一行 */
 @media(max-width:820px){
-  header .tabs{order:3;margin:0;width:100%}
+  header .brand-line{flex-wrap:wrap}
+  header .tabs{order:3;width:100%}
   header .tabs button{flex:1;padding:8px 10px}
   header .bar-actions{order:4;width:100%;justify-content:flex-start}
-  header .bar-actions .btn{flex:1}
+  header .bar-actions .btn{flex:1;max-width:340px}
 }
 
 /* 练习区顶部提示条：空状态引导 / 导入成功回执 */
