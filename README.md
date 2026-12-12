@@ -1,10 +1,18 @@
 # 英语听说训练营 · 听写与跟读
 
 一个面向高中英语教学的**纯静态网页训练工具**，无需账号、无需服务器，打开即用。老师备课制作练习，学生在自己电脑上完成听写与跟读训练。
-### [打开网页（GitHub）](https://mainredstoner.github.io/english-listening-lab/) （建议）
-[打开网页（Work Buddy）](https://english-listening-lab-43469.app.workbuddy.host/?sharecode=RIS775ZFQS)
 
-> 两个页面不一定完全相同，建议优先选择 [GitHub](https://mainredstoner.github.io/english-listening-lab/)，以便获取最新版本的体验
+两个页面，各管一件事：
+
+| 页面 | 谁用 | 做什么 |
+| --- | --- | --- |
+| `index.html` | 学生 | 选练习 → 听写 / 跟读；**导入练习包** |
+| `teacher.html` | 老师 | 建练习、裁音视频、自动挖空/转写、**导出练习包** |
+
+### [打开练习页（GitHub）](https://mainredstoner.github.io/english-listening-lab/) （建议）
+[打开练习页（Work Buddy）](https://english-listening-lab-43469.app.workbuddy.host/?sharecode=RIS775ZFQS)
+
+> 两个部署不一定完全相同，建议优先选择 [GitHub](https://mainredstoner.github.io/english-listening-lab/)，以便获取最新版本的体验
 
 ## 主要功能
 
@@ -26,38 +34,82 @@
   - **任何录音都会出分**：没检测到人声记 0 分；爆音、底噪大、录音过短只压低分数上限
   - 老师没有逐句裁剪时，语速项按中性计（没有可信参考），不会误判"读快/读慢"
   - 发音核对依赖本地音素模型（`anchpop/lexide-pronunciation-small` int8，约 29MB，首次下载后缓存在浏览器，之后离线可用）。模型没就绪时只评节奏，界面会说明
+  - 模型只在**第一次打开「跟读练习」标签**时开始加载：只做听写的同学不会被预先下载 29MB
   - 弱读的 schwa 不计入判定（正常朗读里经常被吞掉，算错音会误判）
 - 声学分析（停顿、语速、语调、轻重）在本机完成，**录音不上传**；内容核对用的是本地缓存的识别模型，同样不出设备。
 - 分数着色：≥85 绿 / 70–84 蓝 / ≤69 红。
 
 ### 3. 练习包导入导出
 - 老师可将练习（含文本、裁剪区间、音视频）导出为一个 JSON 练习包。
-- 学生或其他电脑打开网页后导入练习包即可使用，无需重新上传素材。
+- 学生在**练习页**导入练习包即可使用，无需重新上传素材；导入后会自动选中刚导入的那一项。
+- 老师收到别人的练习包，也在练习页导入，导入后回到备课页即可编辑（两个页面共用同一份本地数据）。
 
 ## 使用方法
 
-### 学生使用
-1. 用现代浏览器（推荐 Chrome / Edge）打开 `index.html`。
-2. 选择老师提供的练习（或先导入练习包）。
+### 学生使用（`index.html`）
+1. 用现代浏览器（推荐 Chrome / Edge）打开练习页。
+2. 点页头（紫色区域）里的「📥 导入练习包」导入老师发来的 `.json`；已经导入过就直接在「选择练习」里选。「听写练习 / 跟读练习」也在页头里切换，往下翻页面时页头会吸在顶上。
 3. 听写：逐句播放、填空、检查；可拖动"本句播放器"进度条反复听。
 4. 跟读：点录音 → 朗读 → 停止 → 查看评分与诊断。
 
-### 老师备课
-1. 打开网页 → 进入老师/备课模式 → 新建听写或跟读练习。
+### 老师备课（`teacher.html`）
+1. 打开备课页 → 新建听写或跟读练习。
 2. 上传完整音频/视频，填写文本（可自动生成文本并挖空）。
 3. 在裁剪工作台逐句标记起止时间并应用。
-4. 导出练习包发给学生。
+4. 保存 → 在列表里点「预览」可跳到练习页看效果 → 点「导出练习包」发给学生。
+
+## 页面与文件结构
+
+```
+index.html                 学生练习页：听写 / 跟读 / 导入练习包
+teacher.html               老师备课页：建练习 / 裁剪 / 导出练习包
+assets/
+  css/
+    base.css               变量、页头、卡片、表单、按钮（两页共用）
+    prosody.css            韵律标注（重读/弱读/连读/不爆破，两页共用）
+    practice.css           练习页：播放器、挖空、跟读、评分
+    prep.css               备课页：备课表单、裁剪工作台、练习列表
+  js/
+    data/cmudict.js        发音词典（gzip+base64，约 245KB，第一次核对发音时才按需加载）
+    core/                  两页共用的逻辑
+      storage.js           本地存储（IndexedDB → localStorage → 内存）
+      samples.js           内置示例练习
+      text.js              分句 / 挖空行解析 / 答案比较
+      math.js ui.js        评分数学、通用界面小工具
+      wordlists.js prosody.js   功能词表、韵律标注
+      audio.js voicescan.js     音频解码、录音声学特征（VAD/停顿/语速/语调/音节峰）
+      phonetics.js         音素级发音核对（G2P + CTC 对齐 + GOP）
+      score.js             跟读评分
+      pkg.js               练习包导入
+    student/               练习页专用
+      app.js               入口：下拉框、标签页、导入后选中、?select= 深链接
+      dictation.js         听写
+      shadowing.js         跟读界面（两阶段）
+      recorder.js          录音与出分
+      refaudio.js          老师原音的参考分析
+    teacher/               备课页专用
+      app.js               入口
+      editor.js            备课表单、已保存列表、韵律预览
+      cropper.js           逐句裁剪工作台
+      autoblank.js         自动挖空、文本按句换行
+      asr.js               自动转写（本地 Whisper）
+      exporter.js          导出练习包
+```
+
+脚本用普通 `<script>` 而不是 ES Module，这样部署在 `file://`（双击打开）或任意静态托管上都能直接跑，不需要构建步骤。同一页面里的脚本按 HTML 中的顺序共享全局作用域，加文件时注意顺序。
 
 ## 部署
 
-这是**单文件静态应用**，只有 `index.html`，部署方式任选其一：
+这是**纯静态站点**（没有构建步骤），两种用法：
 
-- **本地直接使用**：双击 `index.html` 用浏览器打开即可（部分浏览器对 `file://` 下的麦克风权限有限制，录音建议在 http 环境下）。
-- **静态托管**：把整个目录上传到任意静态托管（GitHub Pages、Netlify、Vercel、腾讯云静态网站等），或用任意静态服务器提供：
+- **整套目录部署**：把仓库整个目录上传到任意静态托管（GitHub Pages、Netlify、Vercel、腾讯云静态网站等），学生访问 `index.html`，老师访问 `teacher.html`。
+- **本机打开**：在目录里起一个静态服务器（推荐，麦克风权限更稳）：
   ```bash
   python3 -m http.server 8000
-  # 浏览器访问 http://localhost:8000
+  # 学生：http://localhost:8000/index.html
+  # 老师：http://localhost:8000/teacher.html
   ```
+  也可以直接双击 `index.html`，但记得**把 `assets/` 目录一起带着**（已经不是一个文件了）。
 - 若要让学生通过麦克风录音评分，请用 **http/https** 环境（`localhost` 也算安全上下文），浏览器才会授予麦克风权限。
 
 ## 数据与隐私
@@ -70,13 +122,13 @@
 
 - 推荐 **Chrome / Edge**（麦克风录音、MediaRecorder 支持最好）。
 - 需要 HTTPS 或 localhost 才能使用麦克风。
-- 老师端的本地 Whisper 模型通过 CDN 加载，并提供多地址回退与镜像。
+- 老师端的本地 Whisper 模型、学生端的音素模型都通过 CDN 加载，并提供多地址回退与镜像。
 
 ## 评分说明
 
 跟读评分分两层：
 
-- **发音与内容（60%）**：音素级强制对齐 + GOP（Goodness of Pronunciation）。流程是：范读文本 →（CMU 词典 + ARPAbet→IPA 映射）音素序列 → 用本地音素模型（`lexpop/lexide-pronunciation-small` int8，29MB，246 个 IPA 音素，50fps）算逐帧后验 → CTC 强制对齐 → 每个音素取落在它上面的帧的平均 log 概率。**判定以实词为单位**：一个实词里只要有一个音素低于阈值，这个词就算没读对。schwa 不判（正常朗读里会被吞掉）。
+- **发音与内容（60%）**：音素级强制对齐 + GOP（Goodness of Pronunciation）。流程是：范读文本 →（CMU 词典 + ARPAbet→IPA 映射）音素序列 → 用本地音素模型（`anchpop/lexide-pronunciation-small` int8，29MB，246 个 IPA 音素，50fps）算逐帧后验 → CTC 强制对齐 → 每个音素取落在它上面的帧的平均 log 概率。**判定以实词为单位**：一个实词里只要有一个音素低于阈值，这个词就算没读对。schwa 不判（正常朗读里会被吞掉）。
 - **节奏（40%）**：停顿与意群、语速、语调、轻重对比，全部以老师原音的实测值为基准。停顿超过允许次数后线性扣分，超过 1.5 倍再乘一道 0.7~1 的门。
 - **完整度门**：音节峰数 / 参考音节峰数，`c(2−c)` 做乘数。
 

@@ -1,0 +1,15 @@
+/* ------------------------------------------------------------------
+   prosody.css · 韵律标注（重读 / 弱读 / 连读 / 不完全爆破）
+   练习页的跟读正文（#imitateScript）与备课页的标注预览（#sPreview）共用。
+   ------------------------------------------------------------------ */
+.word{padding:2px 4px;border-radius:5px;transition:.2s;box-decoration-break:clone}
+.word.stress{font-weight:700}
+.word.weak{opacity:.72}
+.word.stress::after{content:'重';font-size:10px;vertical-align:super;color:var(--warn);background:var(--warnbg);padding:0 3px;border-radius:4px;margin-left:2px;font-weight:700}
+.word.weak::after{content:'弱';font-size:10px;vertical-align:super;color:#64748b;background:#f1f5f9;padding:0 3px;border-radius:4px;margin-left:2px;font-weight:700}
+.word.correct{background:var(--okbg);color:var(--ok)}
+.word.partial{background:var(--halfbg);color:var(--half)}
+.word.wrong{background:var(--badbg);color:var(--bad);text-decoration:underline wavy var(--bad) 1px}
+.link{font-size:15px;margin:0 2px;padding:0 4px;border-radius:5px;font-weight:800;vertical-align:middle;cursor:help}
+.link.liaison{background:var(--accent-soft);color:#0f766e}
+.link.plosive{background:#ffedd5;color:#c2410c}

@@ -1,0 +1,94 @@
+/* ------------------------------------------------------------------
+   base.css · 变量 / 重置 / 页头 / 卡片 / 表单 / 按钮
+   备课页（teacher.html）与练习页（index.html）共用。
+   ------------------------------------------------------------------ */
+:root{
+  --bg:#f4f6fb; --card:#ffffff; --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb;
+  --primary:#4f46e5; --primary-d:#4338ca; --primary-soft:#eef2ff;
+  --accent:#0d9488; --accent-soft:#ccfbf1;
+  --ok:#15803d; --okbg:#dcfce7; --bad:#dc2626; --badbg:#fee2e2;
+  --half:#1d4ed8; --halfbg:#dbeafe;
+  --warn:#b45309; --warnbg:#fef3c7;
+  --radius:16px; --shadow:0 8px 24px rgba(17,24,39,.07);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--primary)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px 80px}
+
+/* ---------- 页头 ---------- */
+header{background:linear-gradient(135deg,#4f46e5,#6d28d9);color:#fff;padding:26px 0 22px;box-shadow:var(--shadow)}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;padding:0 20px}
+/* 宽屏时页头吸顶：听写/跟读切换一直在手边；窄屏页头较高，不吸顶 */
+@media(min-width:821px){header{position:sticky;top:0;z-index:20}}
+/* 窄屏收紧页头，别把屏幕吃掉 */
+@media(max-width:820px){
+  header{padding:16px 0 14px}
+  header .wrap{gap:12px}
+  .brand .logo{width:38px;height:38px;border-radius:10px;font-size:21px}
+  .brand h1{font-size:18px}
+  .brand p{display:none}
+}
+.brand{display:flex;align-items:center;gap:12px}
+.brand .logo{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-size:24px}
+/* 标题这一行：标题 + 旁边的入口链接（不换行，窄了就把整体缩小，见下面的媒体查询） */
+.brand-line{display:flex;align-items:center;gap:10px;flex-wrap:nowrap}
+.brand h1{margin:0;font-size:21px;letter-spacing:.5px;white-space:nowrap}
+.brand p{margin:0;font-size:13px;opacity:.85}
+/* 备课页 <-> 练习页 互跳 */
+.navlink{display:inline-block;background:rgba(255,255,255,.16);color:#fff;text-decoration:none;padding:9px 18px;border-radius:11px;font-size:14px;font-weight:600;transition:.2s}
+.navlink:hover{background:rgba(255,255,255,.3)}
+/* 贴在标题旁边的那个小一号 */
+.brand-line .navlink{padding:5px 11px;border-radius:9px;font-size:12.5px;white-space:nowrap}
+/* 中等宽度：标题整行收一点，好让「标题 + 备课入口」跟居中的切换键并排 */
+@media(min-width:821px) and (max-width:1099px){
+  .brand .logo{width:38px;height:38px;border-radius:10px;font-size:21px}
+  .brand h1{font-size:18px}
+  .brand p{display:none}
+  .brand-line{gap:8px}
+  .brand-line .navlink{padding:4px 9px;font-size:12px}
+}
+
+/* ---------- 卡片 ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px;margin-top:22px}
+.card h2{margin:0 0 4px;font-size:19px}
+.sub{color:var(--muted);font-size:13.5px;margin:0 0 18px}
+
+/* ---------- 表单 ---------- */
+label{display:block;font-size:13.5px;font-weight:600;margin:14px 0 6px;color:#374151}
+input[type=text],textarea,select{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:11px 13px;font-size:14px;font-family:inherit;color:var(--ink);background:#fff;outline:none;transition:.2s}
+input[type=text]:focus,textarea:focus,select:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,70,229,.12)}
+textarea{min-height:100px;resize:vertical;line-height:1.7}
+input[type=file]{width:100%;font-size:13px;padding:9px;border:1.5px dashed #c7d2fe;border-radius:10px;background:var(--primary-soft);color:var(--primary-d)}
+code{background:#f3f4f6;padding:1px 5px;border-radius:5px;color:#b91c1c;font-size:.92em}
+
+/* ---------- 提示 ---------- */
+.hint{font-size:12px;color:var(--muted);margin-top:6px}
+.hint.ok{color:var(--ok)}
+.hint.err{color:var(--bad)}
+.notice{font-size:12.5px;color:var(--warn);background:var(--warnbg);border-radius:9px;padding:9px 12px;margin-top:12px}
+.stage-note{font-size:12.5px;color:var(--muted);background:#f8fafc;border:1px dashed var(--line);border-radius:9px;padding:8px 12px;margin-top:10px}
+.empty{color:var(--muted);text-align:center;padding:34px 10px;font-size:14px}
+
+/* ---------- 按钮 ---------- */
+.btn{border:0;border-radius:10px;padding:11px 20px;font-size:14px;font-weight:600;cursor:pointer;transition:.18s;font-family:inherit}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-d)}
+.btn-accent{background:var(--accent);color:#fff}
+.btn-accent:hover{background:#0f766e}
+.btn-ghost{background:#f3f4f6;color:#374151}
+.btn-ghost:hover{background:#e5e7eb}
+.btn-blue{background:#eff6ff;color:var(--half)}
+.btn-blue:hover{background:var(--halfbg)}
+.btn-danger{background:#fee2e2;color:#b91c1c;padding:6px 12px;font-size:12.5px}
+.btn-sm{padding:7px 12px;font-size:12.5px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+/* 少数按钮是 <a>，例如备课页列表里的「预览」 */
+a.btn{display:inline-block;text-decoration:none;text-align:center}
+
+/* ---------- 布局 ---------- */
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.footnote{text-align:center;color:var(--muted);font-size:12px;margin-top:30px}
+.hidden{display:none!important}
