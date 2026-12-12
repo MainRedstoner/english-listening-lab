@@ -71,20 +71,17 @@ function switchShadowStage(stage,silent){
   document.getElementById('stageTabImitate').classList.toggle('active',shadowStage==='imitate');
   document.getElementById('stageTabRead').classList.toggle('active',shadowStage==='read');
 }
+/* 有原音就不提示（学生不需要知道拆了几句）；只在没原音、会改用机器朗读时提醒一句 */
 function renderImitateBadge(){
   const el=document.getElementById('sAudioBadge');
-  if(!currentShadowing){ el.className='audio-badge'; return; }
-  const url=mediaURL(currentShadowing);
-  const n=(currentShadowing.segments||[]).length;
-  el.classList.add('show');
-  if(url){
-    el.className='audio-badge show '+(n?'ok':'warn');
-    el.textContent=n?`🔊 老师上传的原音视频已拆分为 ${n} 句，逐句播放原声。`
-                    :'🔊 播放老师上传的原音视频（未拆分，按句数均分）。';
-  }else{
+  if(!el) return;
+  if(currentShadowing&&!mediaURL(currentShadowing)){
     el.className='audio-badge show warn';
     el.textContent='⚠️ 该练习没有原音视频，将用浏览器机器朗读（英文默认语音）。';
+    return;
   }
+  el.className='audio-badge';
+  el.textContent='';
 }
 function shadowEqualSegs(){
   if(!currentShadowing||!shadowSents.length) return [];

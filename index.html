@@ -90,6 +90,7 @@
           <button id="stageTabImitate" class="active" onclick="switchShadowStage('imitate')">① 模仿阶段<span class="stage-sub"> · 逐句练韵律</span></button>
           <button id="stageTabRead" onclick="switchShadowStage('read')">② 朗读阶段<span class="stage-sub"> · 跟视频节奏</span></button>
         </div>
+        <div id="sModelHint" class="hint"></div>
       </div>
       <div id="sPlayer" class="player hidden"></div>
 
@@ -113,7 +114,6 @@
           <button id="imiRecStop" class="btn btn-danger" onclick="stopShadow()" disabled>■ 停止</button>
           <span id="imiRecStatus" style="font-size:13px;color:var(--muted)"><span class="dot"></span>未开始</span>
         </div>
-        <div id="sModelHint" class="hint"></div>
         <div id="imitateResult" class="result">
           <div class="pct" id="imiPct"></div>
           <div class="dims" id="imiDims"></div>
