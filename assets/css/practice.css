@@ -40,18 +40,31 @@ header .bar-actions .btn:hover{background:#eef2ff}
 .picker>div{flex:0 0 auto;width:320px;max-width:100%}
 @media(max-width:560px){.picker>div{width:100%}}
 
-/* 超宽屏：卡片左右还有大片空白时，把「选择练习」直接丢到左边的空白里，
-   做成卡片旁边的独立小侧栏；窄一点（放不下）就还留在卡片里。 */
+/* 侧栏容器：平时 display:contents，等于一个透明的壳子，不改变原来的排版 */
+.rail{display:contents}
+
+/* 超宽屏：卡片左右还有大片空白时，把「选择练习」和跟读的「阶段切换」一起搬到
+   卡片左边的空白里，做成上下两张小卡片；窄一点（放不下）就还留在卡片里。 */
 @media(min-width:1680px){
   main .card{position:relative}
-  main .card .picker{
-    position:absolute;left:-292px;top:-1px;width:260px;margin:0;
-    display:block;background:var(--card);border:1px solid var(--line);
+  .rail{position:absolute;left:-292px;top:-1px;width:260px;
+    display:flex;flex-direction:column;gap:12px}
+  .rail .picker{
+    position:static;margin:0;width:auto;display:block;
+    background:var(--card);border:1px solid var(--line);
     border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;
   }
-  main .card .picker>div{width:100%}
-  main .card .picker>div>label{margin-top:0}
-  main .card .picker .btn{display:block;width:100%;margin-top:10px}
+  .rail .picker>div{width:100%}
+  .rail .picker>div>label{margin-top:0}
+  .rail .picker .btn{display:block;width:100%;margin-top:10px}
+  .rail .stage-tabs{
+    width:auto;margin:0;padding:8px;display:flex;flex-direction:column;gap:2px;
+    border-bottom:0;background:var(--card);border:1px solid var(--line);
+    border-radius:var(--radius);box-shadow:var(--shadow);
+  }
+  .rail .stage-tabs button{width:100%;text-align:left;padding:9px 12px;border-radius:9px;
+    border-bottom:0;margin:0}
+  .rail .stage-tabs button.active{background:var(--accent-soft);color:#0f766e}
 }
 
 /* ---------- 播放器 ---------- */
