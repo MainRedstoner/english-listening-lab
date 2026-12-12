@@ -217,6 +217,7 @@ function norm(s){ return String(s).toLowerCase().replace(/[^a-z0-9']/g,''); }
 function checkDictation(){
   const blanks=[...document.querySelectorAll('#dArea .blank')];
   if(!blanks.length) return;
+  clearBlankDiff();
   let ok=0;
   blanks.forEach(b=>{ const good=norm(b.value)===norm(b.dataset.answer); b.classList.toggle('correct',good); b.classList.toggle('wrong',!good); if(good)ok++; });
   dictResults[dictIdx]={ok,total:blanks.length};
@@ -227,6 +228,46 @@ function checkDictation(){
   sc.textContent=`本句 ${ok}/${blanks.length}　·　累计 ${totOK}/${tot}（已完成 ${done.length}/${dictLines.length} 句）`+(dictIdx===dictLines.length-1?'　🎉 已完成全篇！':'');
   if(isJumpListOpen()) renderJumpList();
 }
+
+/* ---- 显示本句答案：不往输入框里塞答案，而是每个空旁边挂一个 diff ---- */
+function clearBlankDiff(){ document.querySelectorAll('#dArea .blank-diff').forEach(e=>e.remove()); }
+
+/* 逐字符对齐（LCS）：返回正确答案里多出来的字符（ins）和学生多写的字符（del） */
+function charDiff(mine,answer){
+  const a=String(mine||''), b=String(answer||'');
+  const n=a.length, m=b.length;
+  if(a===b) return {same:true, okHtml:escapeHtml(b), mineHtml:''};
+  const dp=Array.from({length:n+1},()=>new Uint16Array(m+1));
+  for(let i=n-1;i>=0;i--) for(let j=m-1;j>=0;j--)
+    dp[i][j]=a[i]===b[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+  let i=0, j=0, okHtml='', mineHtml='';
+  while(i<n&&j<m){
+    if(a[i]===b[j]){ okHtml+=escapeHtml(b[j]); mineHtml+=escapeHtml(a[i]); i++; j++; }
+    else if(dp[i+1][j]>=dp[i][j+1]){ mineHtml+='<del>'+escapeHtml(a[i])+'</del>'; i++; }
+    else { okHtml+='<ins>'+escapeHtml(b[j])+'</ins>'; j++; }
+  }
+  while(i<n){ mineHtml+='<del>'+escapeHtml(a[i])+'</del>'; i++; }
+  while(j<m){ okHtml+='<ins>'+escapeHtml(b[j])+'</ins>'; j++; }
+  return {same:false, okHtml, mineHtml};
+}
 function revealDictation(){
-  document.querySelectorAll('#dArea .blank').forEach(b=>{ b.value=b.dataset.answer; dictAnswers[dictIdx][+b.dataset.k]=b.value; b.classList.add('correct'); b.classList.remove('wrong'); });
+  const blanks=[...document.querySelectorAll('#dArea .blank')];
+  if(!blanks.length) return;
+  blanks.forEach(b=>{
+    const answer=b.dataset.answer||'';
+    const mine=b.value||'';
+    const d=charDiff(mine,answer);
+    let chip=b.nextElementSibling;
+    if(!chip||!chip.classList.contains('blank-diff')){
+      chip=document.createElement('span');
+      b.insertAdjacentElement('afterend',chip);
+    }
+    chip.className='blank-diff '+(d.same?'good':(mine.trim()?'bad':'miss'));
+    const ok='<span class="df-ok">'+d.okHtml+'</span>';
+    if(d.same) chip.innerHTML='<span class="df-label">✓</span>'+ok;
+    /* 没写字就没有 diff 可言，答案原样显示 */
+    else if(!mine.trim()) chip.innerHTML='<span class="df-label">答案</span><span class="df-ok">'+escapeHtml(answer)+'</span>';
+    else chip.innerHTML='<span class="df-label">正确</span>'+ok+'<span class="df-mine">你写 '+d.mineHtml+'</span>';
+    chip.title='正确答案：'+answer+(mine.trim()?'　你写的是：'+mine:'');
+  });
 }
