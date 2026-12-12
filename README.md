@@ -10,7 +10,7 @@
 | `teacher.html` | 老师 | 建练习、裁音视频、自动挖空/转写、**导出练习包** |
 
 ### [打开练习页（GitHub）](https://mainredstoner.github.io/english-listening-lab/) （建议）
-[打开练习页（Work Buddy）](https://english-listening-lab-43469.app.workbuddy.host/?sharecode=RIS775ZFQS)
+~~[打开练习页（Work Buddy）](https://english-listening-lab-43469.app.workbuddy.host/?sharecode=RIS775ZFQS)~~ （落后的版本）
 
 > 两个部署不一定完全相同，建议优先选择 [GitHub](https://mainredstoner.github.io/english-listening-lab/)，以便获取最新版本的体验
 
