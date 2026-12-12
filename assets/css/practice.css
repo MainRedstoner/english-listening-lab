@@ -40,6 +40,20 @@ header .bar-actions .btn:hover{background:#eef2ff}
 .picker>div{flex:0 0 auto;width:320px;max-width:100%}
 @media(max-width:560px){.picker>div{width:100%}}
 
+/* 超宽屏：卡片左右还有大片空白时，把「选择练习」直接丢到左边的空白里，
+   做成卡片旁边的独立小侧栏；窄一点（放不下）就还留在卡片里。 */
+@media(min-width:1680px){
+  main .card{position:relative}
+  main .card .picker{
+    position:absolute;left:-292px;top:-1px;width:260px;margin:0;
+    display:block;background:var(--card);border:1px solid var(--line);
+    border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;
+  }
+  main .card .picker>div{width:100%}
+  main .card .picker>div>label{margin-top:0}
+  main .card .picker .btn{display:block;width:100%;margin-top:10px}
+}
+
 /* ---------- 播放器 ---------- */
 .player{display:flex;align-items:center;gap:12px;background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:16px 0;flex-wrap:wrap}
 .player audio,.player video{max-width:100%;flex:1;min-width:260px}
