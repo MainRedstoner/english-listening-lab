@@ -35,6 +35,17 @@ function renderDictSentence(){
   if(isJumpListOpen()) renderJumpList();
 }
 function saveBlankInput(el){ dictAnswers[dictIdx][+el.dataset.k]=el.value; }
+
+/* 重做 = 从头再来，会清空这一篇已填的答案和检查结果，先警告一句 */
+function redoDictation(){
+  if(!currentDictation||!dictLines.length) return;
+  const filled=dictAnswers.some(a=>a&&a.some(v=>v&&String(v).trim()))||dictResults.some(Boolean);
+  const tip=filled
+    ? '重做会清空这一篇已经填的答案和检查结果，全部从头开始。\n\n确定要重做吗？'
+    : '重做会把这一篇从头开始（当前还没填答案）。\n\n确定吗？';
+  if(!confirm(tip)) return;
+  loadDictation();
+}
 function gotoSentence(delta){
   const n=dictIdx+delta;
   if(n<0||n>=dictLines.length) return;
