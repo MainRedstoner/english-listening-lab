@@ -40,11 +40,18 @@ function speak(text,rate){
   const u=new SpeechSynthesisUtterance(text); u.lang='en-US'; u.rate=rate||0.9; u.pitch=1;
   window.speechSynthesis.speak(u);
 }
-function renderPlayer(container,item,mediaTag){
+/* 渲染播放器；label 可选，会在播放条前面加一句小字说明 */
+function renderPlayer(container,item,mediaTag,label){
   container.innerHTML='';
   const url=mediaURL(item);
   if(url){
     container.classList.remove('hidden');
+    if(label){
+      const cap=document.createElement('div');
+      cap.className='player-label';
+      cap.textContent=label;
+      container.appendChild(cap);
+    }
     const el=document.createElement(mediaTag==='video'?'video':'audio');
     el.src=url; el.controls=true; container.appendChild(el);
   }else container.classList.add('hidden');

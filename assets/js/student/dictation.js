@@ -19,7 +19,7 @@ function loadDictation(){
   dictLines=item.content.split('\n').map(s=>s.trim()).filter(Boolean);
   dictIdx=0;
   dictAnswers=dictLines.map(()=>[]); dictResults=dictLines.map(()=>null);
-  renderPlayer(document.getElementById('dPlayer'),item,'audio');
+  renderPlayer(document.getElementById('dPlayer'),item,'audio','完整音频');
   renderAudioBadge();
   renderDictSentence();
   setupSentPlayer();
@@ -152,12 +152,6 @@ function playCurrentSentence(){
   }
   // 确实没有原音频，才朗读，并已在徽章中明确标注
   speak(dictLines[dictIdx].replace(/\{\{|\}\}/g,''),0.9);
-}
-function playDictation(){
-  if(!currentDictation||!dictLines.length) return;
-  const url=mediaURL(currentDictation);
-  if(url){ const s=document.getElementById('dSentAudio'); if(s&&!s.paused){ try{s.pause();}catch(e){} } const a=document.querySelector('#dPlayer audio'); if(a){ a.currentTime=0; a.play(); } return; }
-  speak(dictLines.map(l=>l.replace(/\{\{|\}\}/g,'')).join('. '),0.9);
 }
 function norm(s){ return String(s).toLowerCase().replace(/[^a-z0-9']/g,''); }
 function checkDictation(){
