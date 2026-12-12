@@ -11,8 +11,8 @@ let shadowStage='imitate', shadowSents=[], shadowIdx=0, imiScores=[], activeStag
 
 function recCfg(stage){
   return stage==='imitate'
-    ? {result:'imitateResult',pct:'imiPct',dims:'imiDims',heard:'imiHeard',playback:'imiPlayback',status:'imiRecStatus',start:'imiRecStart',stop:'imiRecStop'}
-    : {result:'readResult',pct:'readPct',dims:'readDims',heard:'readHeard',eval:'readEval',playback:'readPlayback',status:'readRecStatus',start:'readRecStart',stop:'readRecStop'};
+    ? {result:'imitateResult',pct:'imiPct',dims:'imiDims',heard:'imiHeard',playback:'imiPlayback',status:'imiRecStatus',toggle:'imiRec'}
+    : {result:'readResult',pct:'readPct',dims:'readDims',heard:'readHeard',eval:'readEval',playback:'readPlayback',status:'readRecStatus',toggle:'readRec'};
 }
 function setRecStatus(id,text,live){
   const el=document.getElementById(id);
@@ -34,6 +34,7 @@ function resetResultView(stage){
   document.getElementById(cfg.heard).textContent='';
   if(cfg.eval) document.getElementById(cfg.eval).textContent='';
   setRecStatus(cfg.status,'未开始',false);
+  setRecUI(stage,'idle');
 }
 function loadShadowing(){
   stopAll();

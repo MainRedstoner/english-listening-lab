@@ -123,8 +123,30 @@ header .bar-actions .btn:hover{background:#eef2ff}
   .stage-sub{display:none}
 }
 
-/* 录音条 */
-.recbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+/* 录音圆圈：开始/停止合成一个按钮，居中，颜色和图标随状态变 */
+.recbar{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:20px}
+.rec-circle{width:84px;height:84px;border-radius:50%;border:0;cursor:pointer;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  color:#fff;font-family:inherit;font-weight:700;
+  background:var(--accent);box-shadow:0 8px 22px rgba(13,148,136,.32);
+  transition:transform .18s,background .18s,box-shadow .18s}
+.rec-circle .rec-ico{font-size:19px;line-height:1}
+.rec-circle .rec-label{font-size:12.5px;line-height:1}
+.rec-circle:hover{transform:scale(1.05)}
+.rec-circle:active{transform:scale(.97)}
+/* 录音中：变红、呼吸光环、图标变方块 */
+.rec-circle.rec{background:var(--bad);box-shadow:0 8px 22px rgba(220,38,38,.34);
+  animation:recPulse 1.7s ease-out infinite}
+/* 处理中：灰掉、不可点 */
+.rec-circle.busy{background:#9ca3af;box-shadow:0 4px 14px rgba(17,24,39,.14);cursor:progress}
+.rec-circle.busy:hover,.rec-circle:disabled{transform:none}
+@keyframes recPulse{
+  0%{box-shadow:0 0 0 0 rgba(220,38,38,.42),0 8px 22px rgba(220,38,38,.34)}
+  70%{box-shadow:0 0 0 16px rgba(220,38,38,0),0 8px 22px rgba(220,38,38,.34)}
+  100%{box-shadow:0 0 0 0 rgba(220,38,38,0),0 8px 22px rgba(220,38,38,.34)}
+}
+.rec-meta{display:flex;align-items:center;gap:12px;justify-content:center;flex-wrap:wrap}
+.rec-status{font-size:13px;color:var(--muted)}
 .dot{width:10px;height:10px;border-radius:50%;background:#9ca3af;display:inline-block;margin-right:6px}
 .dot.live{background:var(--bad);animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.35}}

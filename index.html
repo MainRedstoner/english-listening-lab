@@ -108,10 +108,12 @@
           <b>跟读评分（教学辅助，非考试标准）：</b>发音与内容 60%（音素级强制对齐：把范读文本转成音素序列，和你录音里的每个音逐个比对）+ 节奏 40%（停顿 / 语速 / 语调 / 轻重），再乘完整度门；停顿明显多于正常密度时另有一道门。首次使用会下载约 29MB 音素模型，之后离线可用；模型没就绪时只评节奏。<br>
           <b>韵律标记：</b>词后「重 / 弱」= 重读或弱读　<span class="link liaison">⌣</span> 连读　<span class="link plosive">┐</span> 不完全爆破　<span style="color:var(--muted)">（按拼写自动标注，是朗读提示，不是对你朗读的检测）</span>
         </div>
-        <div class="recbar" style="margin-top:14px">
-          <button id="imiRecStart" class="btn btn-accent" onclick="startShadow('imitate')">● 跟读这一句</button>
-          <button id="imiRecStop" class="btn btn-danger" onclick="stopShadow()" disabled>■ 停止</button>
-          <span id="imiRecStatus" style="font-size:13px;color:var(--muted)"><span class="dot"></span>未开始</span>
+        <div class="recbar">
+          <button id="imiRec" class="rec-circle idle" onclick="toggleShadowRecord('imitate')"
+                  title="点一下开始录音，再点一下停止" aria-label="跟读录音">
+            <span class="rec-ico">●</span><span class="rec-label">跟读</span>
+          </button>
+          <div class="rec-meta"><span id="imiRecStatus" class="rec-status"><span class="dot"></span>未开始</span></div>
         </div>
         <div id="imitateResult" class="result">
           <div class="pct" id="imiPct"></div>
@@ -126,11 +128,15 @@
       <!-- 阶段二：朗读（不看文本，只对照原音视频） -->
       <div id="stageRead" class="hidden">
         <div class="stage-note">朗读阶段：不显示文本和韵律提示，直接对照原音视频朗读。先点「播放原声」听一遍，再点「开始全文跟读录音」；系统会打分并给出评价，可回听录音。</div>
-        <div class="recbar" style="margin-top:14px">
-          <button class="btn btn-ghost" onclick="playScript()">▶ 播放原声</button>
-          <button id="readRecStart" class="btn btn-accent" onclick="startShadow('read')">● 开始全文跟读录音</button>
-          <button id="readRecStop" class="btn btn-danger" onclick="stopShadow()" disabled>■ 停止</button>
-          <span id="readRecStatus" style="font-size:13px;color:var(--muted)"><span class="dot"></span>未开始</span>
+        <div class="recbar">
+          <button id="readRec" class="rec-circle idle" onclick="toggleShadowRecord('read')"
+                  title="点一下开始全文录音，再点一下停止" aria-label="全文跟读录音">
+            <span class="rec-ico">●</span><span class="rec-label">跟读</span>
+          </button>
+          <div class="rec-meta">
+            <span id="readRecStatus" class="rec-status"><span class="dot"></span>未开始</span>
+            <button class="btn btn-ghost btn-sm" onclick="playScript()">▶ 播放原声</button>
+          </div>
         </div>
         <div id="readResult" class="result">
           <div class="pct" id="readPct"></div>

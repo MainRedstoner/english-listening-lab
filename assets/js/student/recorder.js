@@ -4,6 +4,26 @@
    ------------------------------------------------------------------ */
 
 /* ---- 录音与评分（两阶段共用）：只录音，评分全在本地声学分析 ---- */
+
+/* 录音圆圈的三态：idle 待录音 / rec 录音中 / busy 处理中 */
+function setRecUI(stage,mode){
+  const cfg=recCfg(stage), btn=document.getElementById(cfg.toggle);
+  if(!btn) return;
+  btn.dataset.rec=(mode==='rec')?'1':'0';
+  btn.className='rec-circle '+mode;
+  btn.disabled=(mode==='busy');
+  const ico=btn.querySelector('.rec-ico'), lab=btn.querySelector('.rec-label');
+  if(ico) ico.textContent=(mode==='rec')?'■':'●';
+  if(lab) lab.textContent=(mode==='rec')?'停止':(mode==='busy')?'分析':'跟读';
+}
+/* 一个圆圈管开始和停止：正在录音就停，否则开始 */
+function toggleShadowRecord(stage){
+  stage=stage||shadowStage;
+  const btn=document.getElementById(recCfg(stage).toggle);
+  if(btn&&btn.dataset.rec==='1') stopShadow();
+  else startShadow(stage);
+}
+
 async function startShadow(stage){
   stage=stage||shadowStage;
   if(!currentShadowing){ alert('请先选择跟读练习'); return; }
@@ -13,7 +33,7 @@ async function startShadow(stage){
   const player=document.querySelector('#sPlayer video,#sPlayer audio'); if(player) player.pause();
   const cfg=recCfg(stage);
   document.getElementById(cfg.result).classList.remove('show');
-  document.getElementById(cfg.start).disabled=true; document.getElementById(cfg.stop).disabled=false;
+  setRecUI(stage,'busy');   /* 等麦克风授权时先锁住 */
   setRecStatus(cfg.status,'录音中…请大声跟读',true);
   try{
     const stream=await navigator.mediaDevices.getUserMedia({audio:true});
@@ -22,19 +42,21 @@ async function startShadow(stage){
     mediaRecorder.ondataavailable=e=>{ if(gen===recGen&&e.data.size) recChunks.push(e.data); };
     mediaRecorder.onstop=()=>{ stream.getTracks().forEach(t=>t.stop()); if(gen!==recGen) return; recordingBlob=new Blob(recChunks,{type:mediaRecorder.mimeType||'audio/webm'}); recStopped=true; finishOnce(gen); };
     mediaRecorder.start();
+    setRecUI(stage,'rec');
   }catch(e){
     if(gen!==recGen) return;
     /* 麦克风不可用：没有录音可评，给出明确提示而不是 0 分 */
-    document.getElementById(cfg.start).disabled=false; document.getElementById(cfg.stop).disabled=true;
+    setRecUI(stage,'idle');
     setRecStatus(cfg.status,'无法使用麦克风：'+e.message,false);
     alert('无法使用麦克风：'+e.message+'\n跟读评分需要录音，请允许麦克风权限后重试。');
   }
 }
 function stopShadow(){
-  const cfg=recCfg(activeStage||shadowStage), gen=recGen;
+  const stage=activeStage||shadowStage;
+  const cfg=recCfg(stage), gen=recGen;
   if(mediaRecorder&&mediaRecorder.state!=='inactive'){ mediaRecorder.stop(); setRecStatus(cfg.status,'处理中…',false); }
   else recStopped=true;
-  document.getElementById(cfg.start).disabled=false; document.getElementById(cfg.stop).disabled=true;
+  setRecUI(stage,'busy');
   /* 个别浏览器 onstop 不触发时的兜底 */
   setTimeout(()=>{ finishOnce(gen); },1500);
 }
@@ -47,7 +69,7 @@ function stopAll(){
   if(mediaRecorder&&mediaRecorder.state!=='inactive'){ try{ mediaRecorder.stop(); }catch(e){} }
   if(window.speechSynthesis) window.speechSynthesis.cancel();
   mediaRecorder=null; activeStage=null;
-  ['imitate','read'].forEach(s=>{ const c=recCfg(s); document.getElementById(c.start).disabled=false; document.getElementById(c.stop).disabled=true; });
+  ['imitate','read'].forEach(s=>setRecUI(s,'idle'));
 }
 
 function attachPlayback(cfg){
@@ -121,8 +143,9 @@ async function finishScore(stage,cfg){
 async function doFinish(stage){
   stage=stage||shadowStage;
   const cfg=recCfg(stage);
-  document.getElementById(cfg.start).disabled=false; document.getElementById(cfg.stop).disabled=true;
+  setRecUI(stage,'busy');
   const result=document.getElementById(cfg.result); result.classList.add('show');
   attachPlayback(cfg);
   await finishScore(stage,cfg);
+  setRecUI(stage,'idle');
 }
