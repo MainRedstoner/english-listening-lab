@@ -1,0 +1,178 @@
+/* ------------------------------------------------------------------
+   student/dictation.js · 听写练习
+   逐句显示挖空、逐句播放（含句内拖动 / 循环）、检查与显示答案。
+   ------------------------------------------------------------------ */
+
+let currentDictation=null, dictLines=[], dictIdx=0, dictAnswers=[], dictResults=[];
+
+function loadDictation(){
+  const item=findItem(document.getElementById('dSelect').value);
+  document.getElementById('dScore').className='score';
+  if(!item){
+    currentDictation=null; dictLines=[]; dictIdx=0;
+    document.getElementById('dArea').innerHTML='<div class="empty">请先让老师创建听写练习。</div>';
+    document.getElementById('dProgress').textContent='第 0 / 0 句';
+    renderPlayer(document.getElementById('dPlayer'),null,'audio');
+    document.getElementById('dSentPlayer').classList.add('hidden'); return;
+  }
+  currentDictation=item;
+  dictLines=item.content.split('\n').map(s=>s.trim()).filter(Boolean);
+  dictIdx=0;
+  dictAnswers=dictLines.map(()=>[]); dictResults=dictLines.map(()=>null);
+  renderPlayer(document.getElementById('dPlayer'),item,'audio');
+  renderAudioBadge();
+  renderDictSentence();
+  setupSentPlayer();
+}
+function renderDictSentence(){
+  if(!dictLines.length){ document.getElementById('dArea').innerHTML='<div class="empty">暂无句子</div>'; return; }
+  const parts=parseLine(dictLines[dictIdx]);
+  document.getElementById('dArea').innerHTML='<div class="sentences"><div class="sentence"><span class="num">'+(dictIdx+1)+'.</span>'+
+    parts.map((p,k)=>p.t==='text'?escapeHtml(p.v):`<input class="blank" data-k="${k}" data-answer="${escapeHtml(p.v)}" value="${escapeHtml(dictAnswers[dictIdx][k]||'')}" oninput="saveBlankInput(this)" autocomplete="off" spellcheck="false" placeholder="输入">`).join('')+
+    '</div></div>';
+  document.getElementById('dProgress').textContent='第 '+(dictIdx+1)+' / '+dictLines.length+' 句';
+}
+function saveBlankInput(el){ dictAnswers[dictIdx][+el.dataset.k]=el.value; }
+function gotoSentence(delta){
+  const n=dictIdx+delta;
+  if(n<0||n>=dictLines.length) return;
+  const a=document.getElementById('dSentAudio'); if(a){ try{a.pause();}catch(e){} }
+  dictIdx=n; document.getElementById('dScore').className='score'; renderDictSentence();
+  refreshSentPlayer(true);
+}
+function renderAudioBadge(){
+  const badge=document.getElementById('dAudioBadge');
+  if(!currentDictation||!dictLines.length){ badge.className='audio-badge'; return; }
+  const segs=currentDictation.segments||[];
+  if(mediaURL(currentDictation)){
+    badge.className='audio-badge show ok';
+    badge.textContent=segs.length
+      ? '🔊 正在播放老师上传的原音频（已拆分为 '+segs.length+' 句）'
+      : '🔊 正在播放老师上传的原音频（未拆分，按句数均分播放）';
+  }else{
+    badge.className='audio-badge show warn';
+    badge.textContent='⚠️ 该练习没有原音频（未上传或存储已失效），当前为浏览器机器朗读，非真人原声。';
+  }
+}
+function fmtSentTime(sec){ sec=Math.max(0,Math.floor(sec||0)); return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'); }
+/* 当前句的区间：优先用老师裁剪的 segments，否则按句数均分整段音频 */
+function sentBounds(){
+  if(!currentDictation||!dictLines.length) return null;
+  const segs=currentDictation.segments||[];
+  const sg=segs[dictIdx];
+  if(sg&&isFinite(sg.start)&&isFinite(sg.end)&&sg.end>sg.start) return {start:sg.start,end:sg.end};
+  const a=document.getElementById('dSentAudio');
+  const dur=a&&isFinite(a.duration)&&a.duration>0?a.duration:0;
+  if(dur>0){ const one=dur/dictLines.length; return {start:dictIdx*one,end:(dictIdx+1)*one}; }
+  return null;
+}
+let sentAudioBound=false;
+function setupSentPlayer(){
+  const box=document.getElementById('dSentPlayer');
+  const a=document.getElementById('dSentAudio');
+  const url=mediaURL(currentDictation);
+  if(!box||!a) return;
+  if(!url||!dictLines.length){ box.classList.add('hidden'); try{a.pause();}catch(e){} return; }
+  box.classList.remove('hidden');
+  if(a.dataset.srcUrl!==url){ try{a.src=url;}catch(e){} a.dataset.srcUrl=url; }
+  if(!sentAudioBound){
+    sentAudioBound=true;
+    a.addEventListener('loadedmetadata',()=>refreshSentPlayer(true));
+    a.addEventListener('timeupdate',onSentTimeUpdate);
+    a.addEventListener('pause',updateSentPlayBtn);
+    a.addEventListener('play',updateSentPlayBtn);
+    a.addEventListener('ended',()=>{ const cb=document.getElementById('dSentLoop'); if(cb&&cb.checked){ const b=sentBounds(); if(b){ try{a.currentTime=b.start; a.play();}catch(e){} } } });
+  }
+  refreshSentPlayer(true);
+}
+function refreshSentPlayer(reset){
+  const a=document.getElementById('dSentAudio');
+  const r=document.getElementById('dSentRange');
+  const t=document.getElementById('dSentTime');
+  if(!a||!r||!t) return;
+  const b=sentBounds();
+  if(!b){ r.value=0; t.textContent='0:00 / 0:00'; return; }
+  if(reset){ try{ a.currentTime=b.start; }catch(e){} }
+  r.value=0; updateSentTimeLabel(b);
+}
+function updateSentTimeLabel(b){
+  const a=document.getElementById('dSentAudio'), t=document.getElementById('dSentTime');
+  if(!a||!t||!b) return;
+  const cur=Math.max(0,Math.min(b.end-b.start,(a.currentTime||0)-b.start));
+  t.textContent=fmtSentTime(cur)+' / '+fmtSentTime(b.end-b.start);
+}
+function onSentTimeUpdate(){
+  const a=document.getElementById('dSentAudio');
+  const b=sentBounds();
+  if(!a||!b) return;
+  const r=document.getElementById('dSentRange');
+  const span=Math.max(0.001,b.end-b.start);
+  let cur=a.currentTime||0;
+  if(cur>=b.end-0.02){
+    const cb=document.getElementById('dSentLoop');
+    if(cb&&cb.checked){ try{a.currentTime=b.start;}catch(e){} cur=b.start; }
+    else { try{a.pause();}catch(e){} try{a.currentTime=b.end;}catch(e){} cur=b.end; }
+  }else if(cur<b.start-0.02){ try{a.currentTime=b.start;}catch(e){} cur=b.start; }
+  if(r) r.value=Math.round((cur-b.start)/span*1000);
+  updateSentTimeLabel(b);
+}
+function onSentSeek(v){
+  const a=document.getElementById('dSentAudio');
+  const b=sentBounds();
+  if(!a||!b) return;
+  const full=document.querySelector('#dPlayer audio'); if(full&&!full.paused){ try{full.pause();}catch(e){} }
+  try{ a.currentTime=b.start+(+v/1000)*(b.end-b.start); }catch(e){}
+  updateSentTimeLabel(b);
+}
+function toggleSentPlay(){
+  const a=document.getElementById('dSentAudio');
+  if(!a) return;
+  if(a.paused){
+    const full=document.querySelector('#dPlayer audio'); if(full&&!full.paused){ try{full.pause();}catch(e){} }
+    const b=sentBounds();
+    if(b&&((a.currentTime||0)>=b.end-0.02||(a.currentTime||0)<b.start-0.02)){ try{a.currentTime=b.start;}catch(e){} }
+    a.play().catch(()=>{});
+  }else a.pause();
+}
+function updateSentPlayBtn(){
+  const a=document.getElementById('dSentAudio'), btn=document.getElementById('dSentPlayBtn');
+  if(btn) btn.textContent=a.paused?'▶':'⏸';
+}
+function playCurrentSentence(){
+  if(!currentDictation||!dictLines.length) return;
+  const url=mediaURL(currentDictation);
+  if(url){
+    setupSentPlayer();
+    const a=document.getElementById('dSentAudio');
+    if(!a) return;
+    const b=sentBounds();
+    if(b&&((a.currentTime||0)>=b.end-0.02||(a.currentTime||0)<b.start-0.02)){ try{a.currentTime=b.start;}catch(e){} }
+    const full=document.querySelector('#dPlayer audio'); if(full&&!full.paused){ try{full.pause();}catch(e){} }
+    a.play().catch(()=>{});
+    return;
+  }
+  // 确实没有原音频，才朗读，并已在徽章中明确标注
+  speak(dictLines[dictIdx].replace(/\{\{|\}\}/g,''),0.9);
+}
+function playDictation(){
+  if(!currentDictation||!dictLines.length) return;
+  const url=mediaURL(currentDictation);
+  if(url){ const s=document.getElementById('dSentAudio'); if(s&&!s.paused){ try{s.pause();}catch(e){} } const a=document.querySelector('#dPlayer audio'); if(a){ a.currentTime=0; a.play(); } return; }
+  speak(dictLines.map(l=>l.replace(/\{\{|\}\}/g,'')).join('. '),0.9);
+}
+function norm(s){ return String(s).toLowerCase().replace(/[^a-z0-9']/g,''); }
+function checkDictation(){
+  const blanks=[...document.querySelectorAll('#dArea .blank')];
+  if(!blanks.length) return;
+  let ok=0;
+  blanks.forEach(b=>{ const good=norm(b.value)===norm(b.dataset.answer); b.classList.toggle('correct',good); b.classList.toggle('wrong',!good); if(good)ok++; });
+  dictResults[dictIdx]={ok,total:blanks.length};
+  const done=dictResults.filter(Boolean);
+  const totOK=done.reduce((s,r)=>s+r.ok,0), tot=done.reduce((s,r)=>s+r.total,0);
+  const sc=document.getElementById('dScore');
+  sc.className='score show '+(ok===blanks.length?'good':'bad');
+  sc.textContent=`本句 ${ok}/${blanks.length}　·　累计 ${totOK}/${tot}（已完成 ${done.length}/${dictLines.length} 句）`+(dictIdx===dictLines.length-1?'　🎉 已完成全篇！':'');
+}
+function revealDictation(){
+  document.querySelectorAll('#dArea .blank').forEach(b=>{ b.value=b.dataset.answer; dictAnswers[dictIdx][+b.dataset.k]=b.value; b.classList.add('correct'); b.classList.remove('wrong'); });
+}

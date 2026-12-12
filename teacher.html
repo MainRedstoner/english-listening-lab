@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>英语听说训练营 · 老师备课</title>
+<link rel="stylesheet" href="assets/css/base.css">
+<link rel="stylesheet" href="assets/css/prosody.css">
+<link rel="stylesheet" href="assets/css/prep.css">
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo">👩‍🏫</div>
+      <div>
+        <h1>英语听说训练营 · 备课</h1>
+        <p>做练习、裁音视频、导出练习包</p>
+      </div>
+    </div>
+    <a class="navlink" href="index.html">🎓 打开练习页 →</a>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <div class="notice hidden" id="storageNote" style="margin-top:16px">⚠️ 当前浏览器限制了本地存储：练习文本仍会保留，但上传的音视频在刷新后需重新选择。建议用 Chrome / Edge 打开。</div>
+
+  <div class="card">
+    <h2>备课说明</h2>
+    <p class="sub">这一页只管做练习，学生用 <a href="index.html">练习页（index.html）</a> 练习。听写：上传完整音频 → 生成文本 → 自动挖空 → <b>手动裁剪工作台逐句标记区间</b>。跟读：同样可手动裁剪音视频，学生分「模仿阶段（带韵律标注逐句练）」和「朗读阶段（只看原音视频、不看文本）」两步。内容保存在本机浏览器。</p>
+    <div class="notice">💡 裁剪完全由老师手动完成：上传文件后打开「裁剪工作台」，播放并在每句起点/终点做标记，试听确认后逐句添加。自动转写首次使用需联网下载语音模型（浏览器会缓存）。做完后点「导出练习包」发给学生。</div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>① 听写练习</h2>
+      <p class="sub">学生逐句听音频、逐句听写，可随时回听完整音频。</p>
+      <label>练习标题</label>
+      <input type="text" id="dTitle" placeholder="例如：Unit 3 对话听写">
+      <label>完整音频（可选）</label>
+      <input type="file" id="dFile" accept="audio/*" onchange="onFileChange('d')">
+      <div class="row" style="margin-top:10px">
+        <button class="btn btn-blue btn-sm" id="dAutoBtn" onclick="autoTranscribe('d')">🎙️ 从音频生成文本</button>
+        <button class="btn btn-ghost btn-sm" onclick="autoBlank()">✂️ 自动挖空</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn btn-primary btn-sm" onclick="openCropper('d')">✂️ 打开裁剪工作台（逐句标记）</button>
+      </div>
+      <div class="auto-status" id="dAutoStatus"></div>
+      <div id="dCropSummary" class="stage-note hidden"></div>
+      <div id="dCropper" class="cropper hidden"></div>
+      <label>句子文本（每行一句，与拆分后的句子一一对应）</label>
+      <textarea id="dText" placeholder="I would like to order a coffee."></textarea>
+      <div class="hint">用 <code>{{单词}}</code> 标出要听写的词；「自动挖空」会避开人名和重复词，主要挖影响理解的实词，少量挖易弱读/连读的词组。</div>
+      <div class="row">
+        <button class="btn btn-primary" id="dSaveBtn" onclick="saveDictation()">保存听写练习</button>
+        <button class="btn btn-ghost hidden" id="dCancelBtn" onclick="cancelEdit('d')">取消编辑</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>② 跟读练习</h2>
+      <p class="sub">学生先在模仿阶段看韵律标注逐句跟读，再在朗读阶段直接对照原音视频朗读（不显示文本）。评分是教学辅助：<b>发音与内容 60%</b>（音素级核对，读错词、漏读、读成别的内容、个别音读不准都会掉分，并指出是哪个词）+ <b>节奏 40%</b>（停顿 / 语速 / 语调 / 轻重），再乘完整度门。</p>
+      <label>练习标题</label>
+      <input type="text" id="sTitle" placeholder="例如：自我介绍跟读">
+      <label>视频或音频文件（可选）</label>
+      <input type="file" id="sFile" accept="audio/*,video/*" onchange="onFileChange('s')">
+      <div class="row" style="margin-top:10px">
+        <button class="btn btn-blue btn-sm" id="sAutoBtn" onclick="autoTranscribe('s')">🎙️ 从音视频生成文本</button>
+        <button class="btn btn-ghost btn-sm" onclick="breakShadowLines()">✂️ 文本按句换行</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn btn-primary btn-sm" onclick="openCropper('s')">✂️ 打开裁剪工作台（逐句标记）</button>
+      </div>
+      <div class="auto-status" id="sAutoStatus"></div>
+      <div id="sCropSummary" class="stage-note hidden"></div>
+      <div id="sCropper" class="cropper hidden"></div>
+      <label>跟读文本（一句一行，用于模仿阶段逐句练习）</label>
+      <textarea id="sText" oninput="updateProsodyPreview()" placeholder="Hello, my name is Lily.&#10;I love reading and playing basketball."></textarea>
+      <div class="hint">系统会按拼写标出<b>重读 / 弱读</b>，以及词间的<b>连读 ⌣</b>与<b>不完全爆破 ┐</b>——这些是<b>朗读提示</b>，不是对学生实际朗读的检测。「文本按句换行」可自动把整段文字拆成一行一句。</div>
+      <div class="preview" id="sPreview"><span style="color:var(--muted);font-size:13px">韵律标注预览会显示在这里</span></div>
+      <div class="row">
+        <button class="btn btn-accent" id="sSaveBtn" onclick="saveShadowing()">保存跟读练习</button>
+        <button class="btn btn-ghost hidden" id="sCancelBtn" onclick="cancelEdit('s')">取消编辑</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>已保存的练习 <span id="itemCount" style="font-size:13px;color:var(--muted);font-weight:400"></span></h2>
+    <div class="row" style="margin:8px 0 12px">
+      <button class="btn btn-blue btn-sm" onclick="exportPackage()">📦 导出练习包</button>
+      <span class="hint" style="margin-left:4px">导出的 <code>.json</code> 直接发给学生，学生在 <a href="index.html">练习页</a> 里点「导入练习包」即可（连同音视频）。同事发来的练习包也在练习页导入，导入后这里就能编辑。</span>
+    </div>
+    <div id="teacherList" class="item-list"></div>
+  </div>
+
+  <div class="footnote">英语听说训练营 · 备课页（学生只打开 index.html）· 建议 Chrome / Edge 使用</div>
+</div>
+
+<!-- 公共逻辑：存储 / 文本 / 界面 / 韵律 / 音频解码；备课页额外用词表、裁剪、自动挖空、转写、导出 -->
+<script src="assets/js/core/storage.js"></script>
+<script src="assets/js/core/samples.js"></script>
+<script src="assets/js/core/text.js"></script>
+<script src="assets/js/core/ui.js"></script>
+<script src="assets/js/core/wordlists.js"></script>
+<script src="assets/js/core/prosody.js"></script>
+<script src="assets/js/core/audio.js"></script>
+<!-- 备课页逻辑 -->
+<script src="assets/js/teacher/editor.js"></script>
+<script src="assets/js/teacher/cropper.js"></script>
+<script src="assets/js/teacher/autoblank.js"></script>
+<script src="assets/js/teacher/asr.js"></script>
+<script src="assets/js/teacher/exporter.js"></script>
+<script src="assets/js/teacher/app.js"></script>
+</body>
+</html>
