@@ -54,11 +54,15 @@
       <div id="dPlayer" class="player hidden"></div>
       <div class="nav-bar" id="dNav">
         <button class="btn btn-ghost btn-sm" onclick="gotoSentence(-1)">◀ 上一句</button>
-        <span class="prog" id="dProgress">第 1 / 1 句</span>
+        <button class="jump-toggle" id="dJumpBtn" onclick="toggleJumpList()" aria-expanded="false" title="展开句子列表，点一下跳到那一句">
+          <span class="prog" id="dProgress">第 1 / 1 句</span><span class="caret">▾</span>
+        </button>
         <button class="btn btn-ghost btn-sm" onclick="gotoSentence(1)">下一句 ▶</button>
         <button class="btn btn-primary btn-sm" onclick="playCurrentSentence()">▶ 播放本句</button>
       </div>
+      <div id="dJumpList" class="jump-list hidden"></div>
       <div id="dSentPlayer" class="sent-player hidden">
+        <span class="player-label">本句音频</span>
         <button class="btn btn-ghost btn-sm" id="dSentPlayBtn" onclick="toggleSentPlay()">▶</button>
         <input type="range" class="sent-range" id="dSentRange" min="0" max="1000" value="0" oninput="onSentSeek(this.value)" aria-label="本句进度">
         <span class="sent-time" id="dSentTime">0:00 / 0:00</span>

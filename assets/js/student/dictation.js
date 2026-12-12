@@ -8,6 +8,7 @@ let currentDictation=null, dictLines=[], dictIdx=0, dictAnswers=[], dictResults=
 function loadDictation(){
   const item=findItem(document.getElementById('dSelect').value);
   document.getElementById('dScore').className='score';
+  toggleJumpList(false);
   if(!item){
     currentDictation=null; dictLines=[]; dictIdx=0;
     document.getElementById('dArea').innerHTML='<div class="empty">请先让老师创建听写练习。</div>';
@@ -31,6 +32,7 @@ function renderDictSentence(){
     parts.map((p,k)=>p.t==='text'?escapeHtml(p.v):`<input class="blank" data-k="${k}" data-answer="${escapeHtml(p.v)}" value="${escapeHtml(dictAnswers[dictIdx][k]||'')}" oninput="saveBlankInput(this)" autocomplete="off" spellcheck="false" placeholder="输入">`).join('')+
     '</div></div>';
   document.getElementById('dProgress').textContent='第 '+(dictIdx+1)+' / '+dictLines.length+' 句';
+  if(isJumpListOpen()) renderJumpList();
 }
 function saveBlankInput(el){ dictAnswers[dictIdx][+el.dataset.k]=el.value; }
 function gotoSentence(delta){
@@ -40,6 +42,49 @@ function gotoSentence(delta){
   dictIdx=n; document.getElementById('dScore').className='score'; renderDictSentence();
   refreshSentPlayer(true);
 }
+
+/* ---- 句子跳转列表：点「第 1 / 14 句 ▾」展开，点一条直接跳过去 ---- */
+function isJumpListOpen(){
+  const el=document.getElementById('dJumpList');
+  return !!el&&!el.classList.contains('hidden');
+}
+function renderJumpList(){
+  const list=document.getElementById('dJumpList');
+  if(!list) return;
+  if(!dictLines.length){ list.innerHTML=''; return; }
+  /* 只显示句号和检查情况，不显示句子内容——那会把答案漏给学生 */
+  list.innerHTML=dictLines.map((line,i)=>{
+    const r=dictResults[i];
+    const state=r?('✓ '+r.ok+'/'+r.total):'未检查';
+    return `<button class="jump-item${i===dictIdx?' cur':''}" onclick="gotoSentenceIdx(${i})">
+      <span class="jump-no">第 ${i+1} 句</span>
+      <span class="jump-state${r?' done':''}">${state}</span>
+    </button>`;
+  }).join('');
+}
+function toggleJumpList(force){
+  const list=document.getElementById('dJumpList'), btn=document.getElementById('dJumpBtn');
+  if(!list) return;
+  const open=force===undefined?!isJumpListOpen():!!force;
+  if(open) renderJumpList();
+  list.classList.toggle('hidden',!open);
+  if(btn) btn.setAttribute('aria-expanded',open?'true':'false');
+}
+function gotoSentenceIdx(i){
+  if(i<0||i>=dictLines.length) return;
+  const a=document.getElementById('dSentAudio'); if(a){ try{a.pause();}catch(e){} }
+  dictIdx=i;
+  document.getElementById('dScore').className='score';
+  renderDictSentence();
+  refreshSentPlayer(true);
+  toggleJumpList(false);
+}
+/* 点到别处就收起列表 */
+document.addEventListener('click',e=>{
+  if(!isJumpListOpen()) return;
+  if(e.target.closest&&(e.target.closest('#dJumpList')||e.target.closest('#dJumpBtn'))) return;
+  toggleJumpList(false);
+});
 /* 有原音就不提示（拆了几句、均分不均分，学生不需要知道）；
    只在没原音、会改用机器朗读时提醒一句 */
 function renderAudioBadge(){
@@ -165,6 +210,7 @@ function checkDictation(){
   const sc=document.getElementById('dScore');
   sc.className='score show '+(ok===blanks.length?'good':'bad');
   sc.textContent=`本句 ${ok}/${blanks.length}　·　累计 ${totOK}/${tot}（已完成 ${done.length}/${dictLines.length} 句）`+(dictIdx===dictLines.length-1?'　🎉 已完成全篇！':'');
+  if(isJumpListOpen()) renderJumpList();
 }
 function revealDictation(){
   document.querySelectorAll('#dArea .blank').forEach(b=>{ b.value=b.dataset.answer; dictAnswers[dictIdx][+b.dataset.k]=b.value; b.classList.add('correct'); b.classList.remove('wrong'); });
