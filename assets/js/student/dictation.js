@@ -28,8 +28,9 @@ function loadDictation(){
 function renderDictSentence(){
   if(!dictLines.length){ document.getElementById('dArea').innerHTML='<div class="empty">暂无句子</div>'; return; }
   const parts=parseLine(dictLines[dictIdx]);
+  /* 每个空格外面包一层 .blank-wrap，显示答案时答案标签挂在它下面，不挤在句子里 */
   document.getElementById('dArea').innerHTML='<div class="sentences"><div class="sentence"><span class="num">'+(dictIdx+1)+'.</span>'+
-    parts.map((p,k)=>p.t==='text'?escapeHtml(p.v):`<input class="blank" data-k="${k}" data-answer="${escapeHtml(p.v)}" value="${escapeHtml(dictAnswers[dictIdx][k]||'')}" oninput="saveBlankInput(this)" autocomplete="off" spellcheck="false" placeholder="输入">`).join('')+
+    parts.map((p,k)=>p.t==='text'?escapeHtml(p.v):`<span class="blank-wrap"><input class="blank" data-k="${k}" data-answer="${escapeHtml(p.v)}" value="${escapeHtml(dictAnswers[dictIdx][k]||'')}" oninput="saveBlankInput(this)" autocomplete="off" spellcheck="false" placeholder="输入"></span>`).join('')+
     '</div></div>';
   document.getElementById('dProgress').textContent='第 '+(dictIdx+1)+' / '+dictLines.length+' 句';
   if(isJumpListOpen()) renderJumpList();
@@ -229,45 +230,76 @@ function checkDictation(){
   if(isJumpListOpen()) renderJumpList();
 }
 
-/* ---- 显示本句答案：不往输入框里塞答案，而是每个空旁边挂一个 diff ---- */
-function clearBlankDiff(){ document.querySelectorAll('#dArea .blank-diff').forEach(e=>e.remove()); }
+/* ---- 显示本句答案：答案不塞进输入框，而是每个空下面挂一个 diff 小标签 ---- */
+function clearBlankDiff(){
+  document.querySelectorAll('#dArea .blank-diff').forEach(e=>e.remove());
+  document.querySelectorAll('#dArea .sentence.revealed').forEach(s=>{ s.classList.remove('revealed'); s.style.paddingBottom=''; });
+}
 
-/* 逐字符对齐（LCS）：返回正确答案里多出来的字符（ins）和学生多写的字符（del） */
+/* 逐字符对齐（LCS）：返回正确答案里多出来的字符（ins）和学生多写的字符（del）。
+   比较前先把空白压一遍，免得「earn 」和「earn」这种只差空格也算错。 */
+function squeeze(s){ return String(s==null?'':s).replace(/\s+/g,' ').trim(); }
 function charDiff(mine,answer){
-  const a=String(mine||''), b=String(answer||'');
+  const a=squeeze(mine), b=squeeze(answer);
   const n=a.length, m=b.length;
-  if(a===b) return {same:true, okHtml:escapeHtml(b), mineHtml:''};
+  const ch=c=>escapeHtml(c).replace(/ /g,'&nbsp;');
+  if(a===b) return {same:true, okHtml:ch(b), mineHtml:''};
   const dp=Array.from({length:n+1},()=>new Uint16Array(m+1));
   for(let i=n-1;i>=0;i--) for(let j=m-1;j>=0;j--)
     dp[i][j]=a[i]===b[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
   let i=0, j=0, okHtml='', mineHtml='';
   while(i<n&&j<m){
-    if(a[i]===b[j]){ okHtml+=escapeHtml(b[j]); mineHtml+=escapeHtml(a[i]); i++; j++; }
-    else if(dp[i+1][j]>=dp[i][j+1]){ mineHtml+='<del>'+escapeHtml(a[i])+'</del>'; i++; }
-    else { okHtml+='<ins>'+escapeHtml(b[j])+'</ins>'; j++; }
+    if(a[i]===b[j]){ okHtml+=ch(b[j]); mineHtml+=ch(a[i]); i++; j++; }
+    else if(dp[i+1][j]>=dp[i][j+1]){ mineHtml+='<del>'+ch(a[i])+'</del>'; i++; }
+    else { okHtml+='<ins>'+ch(b[j])+'</ins>'; j++; }
   }
-  while(i<n){ mineHtml+='<del>'+escapeHtml(a[i])+'</del>'; i++; }
-  while(j<m){ okHtml+='<ins>'+escapeHtml(b[j])+'</ins>'; j++; }
+  while(i<n){ mineHtml+='<del>'+ch(a[i])+'</del>'; i++; }
+  while(j<m){ okHtml+='<ins>'+ch(b[j])+'</ins>'; j++; }
   return {same:false, okHtml, mineHtml};
 }
 function revealDictation(){
+  const sentence=document.querySelector('#dArea .sentence');
   const blanks=[...document.querySelectorAll('#dArea .blank')];
-  if(!blanks.length) return;
+  if(!sentence||!blanks.length) return;
+  sentence.classList.add('revealed');   /* 行距拉开，给下面的标签腾地方 */
   blanks.forEach(b=>{
     const answer=b.dataset.answer||'';
     const mine=b.value||'';
+    const wrap=b.parentElement;
+    const correct=!!norm(answer)&&norm(mine)===norm(answer);
     const d=charDiff(mine,answer);
-    let chip=b.nextElementSibling;
-    if(!chip||!chip.classList.contains('blank-diff')){
-      chip=document.createElement('span');
-      b.insertAdjacentElement('afterend',chip);
-    }
-    chip.className='blank-diff '+(d.same?'good':(mine.trim()?'bad':'miss'));
+    let chip=wrap.querySelector('.blank-diff');
+    if(!chip){ chip=document.createElement('span'); wrap.appendChild(chip); }
+    chip.className='blank-diff '+(correct?'good':(squeeze(mine)?'bad':'miss'));
     const ok='<span class="df-ok">'+d.okHtml+'</span>';
-    if(d.same) chip.innerHTML='<span class="df-label">✓</span>'+ok;
+    if(correct) chip.innerHTML='<span class="df-label">✓</span><span class="df-ok">'+escapeHtml(squeeze(answer)).replace(/ /g,'&nbsp;')+'</span>';
     /* 没写字就没有 diff 可言，答案原样显示 */
-    else if(!mine.trim()) chip.innerHTML='<span class="df-label">答案</span><span class="df-ok">'+escapeHtml(answer)+'</span>';
+    else if(!squeeze(mine)) chip.innerHTML='<span class="df-label">答案</span><span class="df-ok">'+escapeHtml(squeeze(answer))+'</span>';
     else chip.innerHTML='<span class="df-label">正确</span>'+ok+'<span class="df-mine">你写 '+d.mineHtml+'</span>';
-    chip.title='正确答案：'+answer+(mine.trim()?'　你写的是：'+mine:'');
+    chip.title='正确答案：'+squeeze(answer)+(squeeze(mine)?'　你写的是：'+squeeze(mine):'');
   });
+  layoutDiffChips();
+}
+/* 标签都挂在各自空格的下面；同一行里挨太近的往下错开一层，顺便给句子补足底部空间 */
+function layoutDiffChips(){
+  const sentence=document.querySelector('#dArea .sentence');
+  if(!sentence) return;
+  const chips=[...sentence.querySelectorAll('.blank-diff')];
+  if(!chips.length) return;
+  chips.forEach(c=>{ c.style.top=''; });
+  const hit=(a,b)=>!(a.right<=b.left+6||a.left>=b.right-6)&&!(a.bottom<=b.top+2||a.top>=b.bottom-2);
+  const placed=[];
+  chips.forEach(ch=>{
+    const base=ch.getBoundingClientRect();
+    let row=0, rect=base;
+    while(placed.some(p=>hit(rect,p))){
+      row++;
+      rect={left:base.left,right:base.right,top:base.top+row*30,bottom:base.bottom+row*30};
+    }
+    if(row>0) ch.style.top='calc(100% + '+(3+row*30)+'px)';
+    placed.push(rect);
+  });
+  const sr=sentence.getBoundingClientRect();
+  const bottom=Math.max.apply(null,placed.map(p=>p.bottom));
+  sentence.style.paddingBottom=(16+Math.max(0,Math.ceil(bottom-sr.bottom))+6)+'px';
 }
