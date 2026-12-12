@@ -88,14 +88,21 @@ header .bar-actions .btn:hover{background:#eef2ff}
 .jump-toggle:hover{background:rgba(79,70,229,.12)}
 .jump-toggle .caret{font-size:10px;opacity:.75;transition:transform .2s}
 .jump-toggle[aria-expanded="true"] .caret{transform:rotate(180deg)}
-.jump-list{background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);
-  margin-top:10px;padding:6px;max-height:260px;overflow:auto}
-.jump-item{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;
-  border:0;background:transparent;border-radius:9px;padding:8px 10px;cursor:pointer;
+/* 句子列表是浮层：贴在翻页条下面，盖住下面的内容，不把页面顶开 */
+#dNav{position:relative}
+.jump-list{position:absolute;left:0;right:0;top:calc(100% + 8px);z-index:30;
+  background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 34px rgba(17,24,39,.16);
+  padding:6px;max-height:320px;overflow:auto}
+.jump-item{display:flex;align-items:center;gap:12px;width:100%;
+  border:0;background:transparent;border-radius:9px;padding:9px 12px;cursor:pointer;
   font-family:inherit;font-size:13.5px;color:var(--ink);text-align:left}
 .jump-item:hover{background:#f3f4f6}
-.jump-item.cur{background:var(--primary-soft);color:var(--primary-d);font-weight:700}
-.jump-state{font-size:12px;color:var(--muted);font-weight:600}
+.jump-item.cur{background:var(--primary-soft);color:var(--primary-d)}
+.jump-no{flex-shrink:0;width:62px;font-weight:700}
+.jump-text{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  color:var(--muted);font-weight:400}
+.jump-item.cur .jump-text{color:var(--primary-d)}
+.jump-state{flex-shrink:0;font-size:12px;color:var(--muted);font-weight:600}
 .jump-state.done{color:var(--ok)}
 
 /* 本句播放器：可拖动听句内任意位置、可循环 */

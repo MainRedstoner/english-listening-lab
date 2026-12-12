@@ -52,15 +52,19 @@ function renderJumpList(){
   const list=document.getElementById('dJumpList');
   if(!list) return;
   if(!dictLines.length){ list.innerHTML=''; return; }
-  /* 只显示句号和检查情况，不显示句子内容——那会把答案漏给学生 */
+  /* 每条给一点句子内容方便认，但挖空的词用 ____ 遮住，不把答案漏给学生 */
   list.innerHTML=dictLines.map((line,i)=>{
     const r=dictResults[i];
     const state=r?('✓ '+r.ok+'/'+r.total):'未检查';
     return `<button class="jump-item${i===dictIdx?' cur':''}" onclick="gotoSentenceIdx(${i})">
       <span class="jump-no">第 ${i+1} 句</span>
+      <span class="jump-text">${escapeHtml(jumpPreview(line))}</span>
       <span class="jump-state${r?' done':''}">${state}</span>
     </button>`;
   }).join('');
+}
+function jumpPreview(line){
+  return String(line||'').replace(/\{\{[^}]+\}\}/g,'____').replace(/\s+/g,' ').trim();
 }
 function toggleJumpList(force){
   const list=document.getElementById('dJumpList'), btn=document.getElementById('dJumpBtn');

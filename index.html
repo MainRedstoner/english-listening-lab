@@ -59,8 +59,9 @@
         </button>
         <button class="btn btn-ghost btn-sm" onclick="gotoSentence(1)">下一句 ▶</button>
         <button class="btn btn-primary btn-sm" onclick="playCurrentSentence()">▶ 播放本句</button>
+        <!-- 浮层：点「第 N / M 句」展开，盖在下面的内容上 -->
+        <div id="dJumpList" class="jump-list hidden"></div>
       </div>
-      <div id="dJumpList" class="jump-list hidden"></div>
       <div id="dSentPlayer" class="sent-player hidden">
         <span class="player-label">本句音频</span>
         <button class="btn btn-ghost btn-sm" id="dSentPlayBtn" onclick="toggleSentPlay()">▶</button>
