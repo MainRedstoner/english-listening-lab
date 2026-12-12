@@ -40,19 +40,18 @@ function gotoSentence(delta){
   dictIdx=n; document.getElementById('dScore').className='score'; renderDictSentence();
   refreshSentPlayer(true);
 }
+/* 有原音就不提示（拆了几句、均分不均分，学生不需要知道）；
+   只在没原音、会改用机器朗读时提醒一句 */
 function renderAudioBadge(){
   const badge=document.getElementById('dAudioBadge');
-  if(!currentDictation||!dictLines.length){ badge.className='audio-badge'; return; }
-  const segs=currentDictation.segments||[];
-  if(mediaURL(currentDictation)){
-    badge.className='audio-badge show ok';
-    badge.textContent=segs.length
-      ? '🔊 正在播放老师上传的原音频（已拆分为 '+segs.length+' 句）'
-      : '🔊 正在播放老师上传的原音频（未拆分，按句数均分播放）';
-  }else{
+  if(!badge) return;
+  if(currentDictation&&dictLines.length&&!mediaURL(currentDictation)){
     badge.className='audio-badge show warn';
     badge.textContent='⚠️ 该练习没有原音频（未上传或存储已失效），当前为浏览器机器朗读，非真人原声。';
+    return;
   }
+  badge.className='audio-badge';
+  badge.textContent='';
 }
 function fmtSentTime(sec){ sec=Math.max(0,Math.floor(sec||0)); return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'); }
 /* 当前句的区间：优先用老师裁剪的 segments，否则按句数均分整段音频 */
